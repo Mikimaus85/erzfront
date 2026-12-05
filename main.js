@@ -26,7 +26,9 @@ function setupBase(i,s,oreC,mode){const T=G.teams[i];const hq=mkBld('hq',i,s.x-1
  else if(T.ai)put('barracks',s.x,s.y+(s.y<MH/2?4:-4));
  const dx=Math.sign(MW/2-s.x)||1,dy=Math.sign(MH/2-s.y)||1;const sp=(ty)=>{const f=freeTile(s.x+dx*4,s.y+dy*3,'L',true);const u=mkUnit(ty,i,(f.x+.5)*TILE,(f.y+.5)*TILE);u.gx=u.x;u.gy=u.y};
  for(const ty of mode==='survival'?['rifle','rifle','rifle','gren','rocket','tank','tank','aa']:['rifle','rifle','rifle','gren','tank','scout'])sp(ty)}
-function checkEnd(){for(const T of G.teams){if(!T.alive)continue;if(G.mode==='survival'&&T.i===G.waveTeam)continue;const hb=G.blds.some(b=>b.team===T.i),hu=G.units.some(u=>u.team===T.i&&u.d.ws.length);if(!hb&&!(hu&&G.mode!=='survival')){T.alive=false;notify(-1,'elim',{cls:'w',args:['@n.'+T.nation]});
+const CORE=['hq','barracks','factory','airfield','shipyard','refinery'];
+function collapse(tm){let k=0;for(const b of G.blds)if(b.team===tm&&!b.dead){b.noSurv=true;const bb=b;later(.2+(k++)*.25,()=>kill(bb,null))}for(const u of G.units)if(u.team===tm&&!u.dead){const uu=u;later(.3+R()*2.5,()=>kill(uu,null))}}
+function checkEnd(){for(const T of G.teams){if(!T.alive)continue;if(G.mode==='survival'&&T.i===G.waveTeam)continue;const hb=G.blds.some(b=>b.team===T.i&&!b.dead&&CORE.includes(b.type));if(!hb){T.alive=false;notify(-1,'elim',{cls:'w',args:['@n.'+T.nation]});collapse(T.i);
   for(const p of G_LOBBY.peers)if(p.team===T.i)send(p.dc,{t:'end',win:false})}}
  let win=null;if(G.mode==='survival'){if(!G.teams.some(T=>T.alive&&T.i!==G.waveTeam))win=G.teams[G.waveTeam].grp}
  else if(G.mode==='domination'){for(const g in G.score)if(G.score[g]>=DOM_WIN)win=+g}
@@ -60,10 +62,10 @@ function boot(){cv=$('cv');ctx=cv.getContext('2d');view=$('view');mm=$('mm');mmc
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.over&&!G.paused&&!G.net)togglePause()});
  document.addEventListener('pointerdown',()=>{AU.unlock();if(!MUS.on&&S.mus>0)MUS.start()},{once:false,passive:true});
  try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{VO.v={}}}catch(e){}
- const join=location.hash.match(/join=([A-Za-z0-9_\-]+)/);let seen=false;try{seen=!!localStorage.getItem('erzfront.intro')}catch(e){}
- const after=()=>{if(join){SETUP.nation=SETUP.nation||'deu';renderMpJoin('paste',join[1])}else show('menu')};
- if(!seen&&!join){show(null);$('intro').classList.add('show');$('skip').textContent=t('tapStart');const gate=()=>{$('intro').removeEventListener('pointerdown',gate);$('skip').textContent=t('skip');INTRO.start(after)};$('intro').addEventListener('pointerdown',gate);drawGate()}else after();
+ const join=location.hash.match(/join=([A-Za-z0-9_\-]+)/),room=location.hash.match(/room=(\d{4})/);let seen=false;try{seen=!!localStorage.getItem('erzfront.intro')}catch(e){}
+ const after=()=>{if(room)renderRoomJoin('enter',room[1]);else if(join){SETUP.nation=SETUP.nation||'deu';renderMpJoin('paste',join[1])}else show('menu')};
+ if(!seen&&!join&&!room){show(null);$('intro').classList.add('show');$('skip').textContent=t('tapStart');const gate=()=>{$('intro').removeEventListener('pointerdown',gate);$('skip').textContent=t('skip');INTRO.start(after)};$('intro').addEventListener('pointerdown',gate);drawGate()}else after();
  if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}}
 function drawGate(){const c=$('introCv'),d=Math.min(devicePixelRatio||1,2);c.width=innerWidth*d;c.height=innerHeight*d;const x=c.getContext('2d');x.fillStyle='#05090e';x.fillRect(0,0,c.width,c.height);x.fillStyle='#cfe9ff';x.font=`900 ${Math.min(60,innerWidth/7)*d}px -apple-system,sans-serif`;x.textAlign='center';x.fillText('ERZFRONT',c.width/2,c.height*.45);x.fillStyle='#c084ff';x.font=`700 ${16*d}px -apple-system,sans-serif`;x.fillText(t('tapStart'),c.width/2,c.height*.45+50*d)}
-window.__erz={get G(){return G},S,SETUP,launch,step(n){for(let i=0;i<n;i++)if(G&&!G.over)update(STEP)},startGame,buildOpts,saveGame,listSaves,loadSave,hostInvite,hostAccept,guestJoin,launchFromSetup,G_LOBBY:()=>G_LOBBY};
+window.__erz={get G(){return G},S,SETUP,launch,step(n){for(let i=0;i<n;i++)if(G&&!G.over)update(STEP)},startGame,buildOpts,saveGame,listSaves,loadSave,hostInvite,hostAccept,guestJoin,launchFromSetup,hostOpenRoom,guestRoom,G_LOBBY:()=>G_LOBBY};
 boot();

@@ -12,16 +12,16 @@ function joinURL(code){const base=location.href.split('#')[0];return base+'#join
 function send(dc,o){try{if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o))}catch(e){}}
 function netSend(o){if(G_GUEST)send(G_GUEST.dc,o)}
 function netBroadcast(o){for(const p of G_LOBBY.peers)send(p.dc,o)}
-function netClose(){for(const p of G_LOBBY.peers){try{p.pc.close()}catch(e){}}G_LOBBY={peers:[]};if(G_GUEST){try{G_GUEST.pc.close()}catch(e){}G_GUEST=null}}
+function netClose(){for(const p of G_LOBBY.peers){try{p.pc?p.pc.close():p.conn.close()}catch(e){}}try{G_LOBBY.pj&&G_LOBBY.pj.destroy()}catch(e){}G_LOBBY={peers:[]};if(G_GUEST){try{G_GUEST.pc&&G_GUEST.pc.close();G_GUEST.pj&&G_GUEST.pj.destroy()}catch(e){}G_GUEST=null}}
 // --- Host ---
 async function hostInvite(){const pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('ef',{ordered:true}),peer={pc,dc,nation:'rus',ready:false,team:-1,id:G_LOBBY.peers.length+1};G_LOBBY.peers.push(peer);
- dc.onopen=()=>{peer.ready=true;renderMpHost()};dc.onmessage=e=>hostMsg(peer,JSON.parse(e.data));dc.onclose=()=>peerLost(peer);
+ dc.onopen=()=>{peer.ready=true;renderLobby()};dc.onmessage=e=>hostMsg(peer,JSON.parse(e.data));dc.onclose=()=>peerLost(peer);
  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))peerLost(peer)};
  await pc.setLocalDescription(await pc.createOffer());await waitIce(pc);peer.offer=await enc({sdp:pc.localDescription.sdp});return peer}
 async function hostAccept(peer,code){const o=await dec(code);await peer.pc.setRemoteDescription({type:'answer',sdp:o.sdp})}
-function hostMsg(peer,m){if(m.t==='hi'||m.t==='nat'){peer.nation=NAT[m.nation]?m.nation:'rus';if(!G)renderMpHost();if($('setup').classList.contains('show'))renderSetup(true)}
+function hostMsg(peer,m){if(m.t==='hi'||m.t==='nat'){peer.nation=NAT[m.nation]?m.nation:'rus';if(!G)renderLobby();if($('setup').classList.contains('show'))renderSetup(true)}
  else if(m.t==='c'&&G&&peer.team>=0&&!G.over)execCmd(peer.team,m.c)}
-function peerLost(peer){if(peer.lost)return;peer.lost=true;peer.ready=false;if(G&&peer.team>=0&&G.teams[peer.team]){const T=G.teams[peer.team];T.human=false;T.ai=true;aiInit(peer.team);msg(t('playerLeft'),'w')}if(!G)renderMpHost()}
+function peerLost(peer){if(peer.lost)return;peer.lost=true;peer.ready=false;if(G&&peer.team>=0&&G.teams[peer.team]){const T=G.teams[peer.team];T.human=false;T.ai=true;aiInit(peer.team);msg(t('playerLeft'),'w')}if(!G)renderLobby()}
 let netAcc=0;
 function netHostTick(dt){netAcc+=dt;if(netAcc<.12)return;netAcc=0;const ev=G.ev;G.ev=[];
  const us=G.units.map(u=>[u.id,UTI.indexOf(u.type),u.team,Math.round(u.x),Math.round(u.y),Math.round(u.a*100),Math.round(u.ta*100),Math.round(u.hp),Math.round(u.mhp),(u.moving?1:0)|(u.mining?2:0)|(u.landed?4:0)|(u.flash>0?8:0),Math.round(u.load),u.rank,Math.round(u.alt||0),u.det,u.ammo]);
@@ -37,7 +37,7 @@ async function guestJoin(code){const o=await dec(code),pc=new RTCPeerConnection(
  pc.ondatachannel=e=>{const dc=e.channel;G_GUEST.dc=dc;dc.onopen=()=>{send(dc,{t:'hi',nation:SETUP.nation});renderMpJoin('wait')};dc.onmessage=ev=>guestMsg(JSON.parse(ev.data));dc.onclose=()=>guestLost()};
  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))guestLost()};
  await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await waitIce(pc);return enc({sdp:pc.localDescription.sdp})}
-function guestLost(){if(!G_GUEST||G_GUEST.lost)return;G_GUEST.lost=true;if(G&&!G.over){msgMenu(t('hostLost'));toMenu()}else if(!G)renderMpJoin('lost')}
+function guestLost(){if(!G_GUEST||G_GUEST.lost)return;G_GUEST.lost=true;if(G&&!G.over){msgMenu(t('hostLost'));toMenu()}else if(!G)renderRoomJoin('lost')}
 function guestMsg(m){
  if(m.t==='start'){const o=m.opts;o.guest=true;show('load');setTimeout(()=>{startGame(o,m.me);G.net={host:false};show(null)},50);return}
  if(!G)return;
@@ -63,7 +63,7 @@ function guestUpdate(dt){const k=clamp((performance.now()-(G.snapT||0))/120,0,1)
 
 // --- Oberfläche Mehrspieler ---
 let mpInvite=null;
-function renderMp(){$('mpBox').innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('multi'))}</h2><div class="desc">${esc(t('mp.d'))}</div><button class="big" id="mpHost">${esc(t('mpHost'))}</button><button class="ghost" id="mpJoin">${esc(t('mpJoin'))}</button><div class="note">${esc(t('mp.note'))}</div>`;
+function renderMpOld(){$('mpBox').innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('multi'))}</h2><div class="desc">${esc(t('mp.d'))}</div><button class="big" id="mpHost">${esc(t('mpHost'))}</button><button class="ghost" id="mpJoin">${esc(t('mpJoin'))}</button><div class="note">${esc(t('mp.note'))}</div>`;
  $('mpBack').onclick=()=>{netClose();show('menu')};$('mpHost').onclick=()=>{netClose();renderMpHost()};$('mpJoin').onclick=()=>{netClose();renderMpJoin('paste')};show('mp')}
 function renderMpHost(){const box=$('mpBox'),peers=G_LOBBY.peers.filter(p=>!p.lost);let h=`<h2><button class="back" id="mpBack">‹</button>${esc(t('mpHost'))}</h2>`;
  h+=`<div class="opt"><label>${esc(t('players'))}</label>${peers.length?peers.map((p,i)=>`<div class="opp"><i class="sw" style="background:${TEAMCOL[i+1].m}"></i><img src="${flag(p.nation)}" alt=""><span class="nm">${esc(t('player'))} ${i+2} · ${esc(p.ready?t('connected'):t('waiting'))}</span></div>`).join(''):`<div class="note">${esc(t('noPlayers'))}</div>`}</div>`;
@@ -89,3 +89,38 @@ async function renderMpJoin(state,code){const box=$('mpBox');let h=`<h2><button 
  if($('mpPaste'))$('mpPaste').onclick=async()=>{try{$('mpOff').value=await navigator.clipboard.readText()}catch(e){msgMenu(t('pasteManual'))}};
  if($('mpGen'))$('mpGen').onclick=async()=>{$('mpGen').textContent=t('creating');try{const ans=await guestJoin($('mpOff').value);renderMpJoin('answer',ans)}catch(e){msgMenu(t('badCode'));renderMpJoin('paste',$('mpOff').value)}};
  if(state==='answer'){$('mpShare').onclick=async()=>{try{await navigator.share({title:'Erzfront',text:code})}catch(e){copy(code)}};$('mpCopy').onclick=()=>copy(code)}}
+
+// ===== Spielcode-Verbindung (PeerJS: Vermittlung + TURN-Relay, kein Code-Hin-und-Her) =====
+let PJ_OPT=window.PJ_OPT||{debug:0};
+const wrapConn=c=>({get readyState(){return c.open?'open':'closed'},send:s=>c.send(s)});
+function renderLobby(){if(G_LOBBY.room)renderRoomHost();else renderMpHost()}
+function hostOpenRoom(){return new Promise((res,rej)=>{if(typeof Peer==='undefined')return rej(new Error('nopeer'));const code=String(1000+Math.floor(Math.random()*9000)),pr=new Peer('erzfront-'+code,PJ_OPT);let ok=false;
+ pr.on('open',()=>{ok=true;G_LOBBY.room=code;G_LOBBY.pj=pr;res(code)});
+ pr.on('error',e=>{if(e.type==='unavailable-id'){pr.destroy();hostOpenRoom().then(res,rej)}else if(!ok)rej(e);else if(e.type==='network'||e.type==='server-error')msgMenu(t('netErr'))});
+ pr.on('disconnected',()=>{try{if(!pr.destroyed)pr.reconnect()}catch(e){}});
+ pr.on('connection',conn=>{if(G_LOBBY.peers.filter(p=>!p.lost).length>=3||G){conn.on('open',()=>conn.close());return}const peer={conn,dc:wrapConn(conn),nation:'rus',ready:false,team:-1,id:G_LOBBY.peers.length+1};G_LOBBY.peers.push(peer);
+  conn.on('open',()=>{peer.ready=true;if(!G)renderLobby();AU.play('ok')});conn.on('data',d=>{try{hostMsg(peer,typeof d==='string'?JSON.parse(d):d)}catch(e){}});conn.on('close',()=>peerLost(peer));conn.on('error',()=>peerLost(peer))})})}
+function guestRoom(code){return new Promise((res,rej)=>{if(typeof Peer==='undefined')return rej(new Error('nopeer'));const pr=new Peer(PJ_OPT);G_GUEST={pj:pr,dc:null};let done=false;
+ pr.on('error',e=>{if(!done){done=true;rej(e)}});
+ pr.on('open',()=>{const conn=pr.connect('erzfront-'+code,{serialization:'raw',reliable:true});G_GUEST.dc=wrapConn(conn);
+  conn.on('open',()=>{done=true;send(G_GUEST.dc,{t:'hi',nation:SETUP.nation});res()});conn.on('data',d=>{try{guestMsg(typeof d==='string'?JSON.parse(d):d)}catch(e){}});conn.on('close',()=>guestLost());
+  setTimeout(()=>{if(!done){done=true;rej({type:'timeout'})}},20000)})})}
+function renderMp(){$('mpBox').innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('multi'))}</h2><div class="desc">${esc(t('mp.d2'))}</div><button class="big" id="mpHost">${esc(t('mpHost'))}</button><button class="ghost" id="mpJoin">${esc(t('mpJoin'))}</button><div class="note">${esc(t('mp.note2'))}</div><button class="ghost" id="mpManual" style="font-size:12px;min-height:38px">${esc(t('manual'))}</button>`;
+ $('mpBack').onclick=()=>{netClose();show('menu')};$('mpHost').onclick=()=>{netClose();renderRoomHost()};$('mpJoin').onclick=()=>{netClose();renderRoomJoin('enter')};$('mpManual').onclick=()=>{netClose();renderMpOld()};show('mp')}
+async function renderRoomHost(){const box=$('mpBox');show('mp');
+ if(!G_LOBBY.room){box.innerHTML=`<h2>${esc(t('mpHost'))}</h2><div class="spin"></div><div class="note" style="text-align:center">${esc(t('roomOpening'))}</div>`;try{await hostOpenRoom()}catch(e){box.innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('mpHost'))}</h2><div class="desc">${esc(t('netErr'))}</div><button class="ghost" id="mpRetry">${esc(t('retry'))}</button>`;$('mpBack').onclick=()=>{netClose();renderMp()};$('mpRetry').onclick=()=>{netClose();renderRoomHost()};return}}
+ const code=G_LOBBY.room,peers=G_LOBBY.peers.filter(p=>!p.lost),url=location.href.split('#')[0]+'#room='+code;
+ box.innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('mpHost'))}</h2><div class="desc" style="text-align:center">${esc(t('roomTell'))}<div style="font-size:52px;font-weight:900;letter-spacing:.18em;color:#fff;margin:6px 0">${code}</div></div><div id="qr"></div><div class="row" style="justify-content:center"><button class="ib" id="mpShare">${esc(t('share'))}</button></div>
+ <div class="opt"><label>${esc(t('players'))}</label>${peers.length?peers.map((p,i)=>`<div class="opp"><i class="sw" style="background:${TEAMCOL[i+1].m}"></i><img src="${flag(p.nation)}" alt=""><span class="nm">${esc(t('player'))} ${i+2} · ${esc(p.ready?t('connected'):t('waiting'))}</span></div>`).join(''):`<div class="note">${esc(t('roomWait'))}</div><div class="spin" style="width:28px;height:28px"></div>`}</div>
+ <button class="big" id="mpGo" ${peers.some(p=>p.ready)?'':'disabled style="opacity:.5"'}>${esc(t('toSetup'))}</button>`;
+ try{const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createImgTag(5,8)}catch(e){}
+ $('mpBack').onclick=()=>{netClose();renderMp()};$('mpShare').onclick=async()=>{try{await navigator.share({title:'Erzfront',text:t('shareRoom',code),url})}catch(e){copy(url)}};
+ $('mpGo').onclick=()=>{if(!peers.some(p=>p.ready))return;renderSetup(true);show('setup')}}
+function renderRoomJoin(state,code){const box=$('mpBox');let h=`<h2><button class="back" id="mpBack">‹</button>${esc(t('mpJoin'))}</h2>`;
+ if(state==='enter')h+=`<div class="opt"><label>${esc(t('yourNation'))}</label><div class="nats">${NAT_IDS.map(n=>`<button class="nat${n===SETUP.nation?' on':''}" data-n="${n}"><img src="${flag(n)}" alt="">${esc(t('n.'+n))}</button>`).join('')}</div></div>
+  <div class="opt"><label>${esc(t('joinCode'))}</label><input id="mpCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:34px;font-weight:900;letter-spacing:.3em;text-align:center" value="${esc(code||'')}"></div><button class="big" id="mpJoinGo">${esc(t('joinBtn'))}</button>`;
+ else if(state==='busy')h+=`<div class="spin"></div><div class="note" style="text-align:center">${esc(t('connecting'))}</div>`;
+ else if(state==='lost')h+=`<div class="desc">${esc(t('hostLost'))}</div>`;
+ box.innerHTML=h;show('mp');$('mpBack').onclick=()=>{netClose();renderMp()};
+ box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{SETUP.nation=b.dataset.n;renderRoomJoin('enter',$('mpCode').value)});
+ if($('mpJoinGo'))$('mpJoinGo').onclick=async()=>{const c=($('mpCode').value||'').replace(/\D/g,'');if(c.length!==4){msgMenu(t('code4'));return}AU.unlock();renderRoomJoin('busy');try{await guestRoom(c);if(!G)renderMpJoin('wait')}catch(e){netClose();renderRoomJoin('enter',c);msgMenu(e&&e.type==='peer-unavailable'?t('noRoom'):e&&e.type==='timeout'?t('joinTimeout'):t('netErr'))}}}

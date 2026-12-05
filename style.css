@@ -133,7 +133,7 @@ textarea{resize:none;font-size:12px;font-family:ui-monospace,Menlo,monospace;hei
 .sv .a button.del{background:#4a1f1b;border-color:#a8473c}
 .slider{display:flex;align-items:center;gap:10px}.slider input{padding:0;height:30px;background:none;border:0}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;background:#0a121a;border:1px solid #2a4258;border-radius:10px;padding:8px;max-height:84px;overflow:auto;-webkit-user-select:all;user-select:all}
-#qr{display:flex;justify-content:center;margin:10px 0}#qr canvas,#qr img{background:#fff;padding:8px;border-radius:10px;max-width:220px;width:100%;height:auto}
+#qr{display:flex;justify-content:center;margin:10px 0}#qr canvas,#qr img{background:#fff;padding:6px;border-radius:10px;max-width:150px;width:100%;height:auto}
 .spin{width:44px;height:44px;border-radius:50%;border:3px solid #1f3a52;border-top-color:var(--acc);margin:14px auto;animation:sp .9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 #icard .box{max-width:400px}

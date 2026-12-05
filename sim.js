@@ -108,7 +108,7 @@ function kill(e,src){if(e.dead)return;e.dead=true;e.hp=0;ents.delete(e.id);const
   if(e.type==='harv')notify(e.team,'harvlost',{cls:'w',voice:'v.harvlost',cool:8})}
  else{for(let y=e.ty;y<e.ty+e.h;y++)for(let x=e.tx;x<e.tx+e.w;x++)bgrid[y*MW+x]=0;T.bLost++;G.dirtyB=true;fxEv('x',e.x,e.y,2.2);const n=Math.max(1,e.w*e.h/2);for(let i=0;i<n;i++)later(.12+i*.12,()=>fxEv('x',e.x+(R()-.5)*e.w*TILE*.8,e.y+(R()-.5)*e.h*TILE*.8,1.2));
   calcPower(e.team);notify(e.team,'bldlost',{cls:'w',args:['@b.'+e.type],voice:'v.bldlost',cool:6});
-  if(!e.d.water&&R()<.6){const f=freeTile(e.tx+1,e.ty+e.h,'L',true);const s=mkUnit('rifle',e.team,(f.x+.5)*TILE,(f.y+.5)*TILE);s.hp=50}}
+  if(!e.d.water&&!e.noSurv&&R()<.6){const f=freeTile(e.tx+1,e.ty+e.h,'L',true);const s=mkUnit('rifle',e.team,(f.x+.5)*TILE,(f.y+.5)*TILE);s.hp=50}}
  if(G.selB===e){G.selB=null;G.infoDirty=true;closeCtx()}if(e.k==='u'&&G.sel.includes(e)){G.sel=G.sel.filter(x=>x!==e);G.infoDirty=true}}
 
 // ===== Effekte (lokal + Netzwerk-Ereignisse) =====
@@ -140,7 +140,12 @@ function nukeFx(x,y){G.flash=1;G.shake=22;AU.play('nuke');scorch(x,y,NUKE_R*TILE
 
 // ===== Einheiten-Update =====
 function maxRng(u,tg){let r=0;for(const w of u.d.ws)if(!tg||canHit(u.team,w.tg,tg))r=Math.max(r,wRng(u,w));return r}
-function updUnit(u,dt){u.flash-=dt;u.anim+=dt;for(let i=0;i<u.cds.length;i++)u.cds[i]-=dt;if(u.rank>=2&&u.hp<u.mhp&&G.time-u.hitT>4)u.hp=Math.min(u.mhp,u.hp+u.mhp*.01*dt);
+const REP_AT=u=>u.d.cls==='inf'?['barracks','hq']:u.d.mv==='S'?['shipyard']:u.d.mv==='A'?['airfield']:['factory','hq'];
+function nearRepair(u){let best=null,bd=1e9;const ty=REP_AT(u);for(const b of G.blds){if(b.team!==u.team||b.dead||b.build<1||!ty.includes(b.type))continue;const d=distTo(u,b);if(d<bd){bd=d;best=b}}return best}
+function unitRepair(u,dt){if(u.hp>=u.mhp){u.repairing=false;return}u.rpT=(u.rpT||0)-dt;if(u.rpT<=0){u.rpT=.5;const b=nearRepair(u);u.rpB=b&&distTo(u,b)<TILE*2.6?b.id:0}if(!u.rpB||G.time-u.hitT<2){u.repairing=false;return}
+ const T=G.teams[u.team],amt=Math.min(u.mhp-u.hp,u.mhp*.06*dt),cost=amt*u.d.cost/u.mhp*.4;if(T.cr<cost)return;T.cr-=cost;u.hp+=amt;u.repairing=true;if(R()<dt*6&&onScreen(u.x,u.y,20))P({t:'spark',x:u.x+(R()-.5)*u.d.r,y:u.y-(u.alt||0)*.25+(R()-.5)*u.d.r,vx:0,vy:-30,life:.4,max:.4,r:1.5,blue:1});if(u.hp>=u.mhp&&u.team===G.me)notify(u.team,'repDone',{cls:'g',cool:4})}
+function sendRepair(u){const b=nearRepair(u);if(!b)return false;if(u.d.jet){u.order='rtb';return true}const a=Math.atan2(u.y-b.y,u.x-b.x),r=(Math.max(b.w,b.h)/2+1)*TILE;orderMove(u,b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,'move');return true}
+function updUnit(u,dt){u.flash-=dt;unitRepair(u,dt);u.anim+=dt;for(let i=0;i<u.cds.length;i++)u.cds[i]-=dt;if(u.rank>=2&&u.hp<u.mhp&&G.time-u.hitT>4)u.hp=Math.min(u.mhp,u.hp+u.mhp*.01*dt);
  if(u.type==='harv'){updHarv(u,dt);return}if(u.d.mv==='A'){updAir(u,dt);return}
  const d=u.d;if(!d.ws.length){if(u.path)moveAlong(u,dt);else{u.moving=false;if(u.order!=='idle'){u.order='idle'}}return}
  let tg=u.tgt?ents.get(u.tgt):null;if(tg&&!d.ws.some(w=>canHit(u.team,w.tg,tg)))tg=null;if(!tg&&u.tgt){u.tgt=0;if(u.order==='attack'){u.order='idle';u.gx=u.x;u.gy=u.y}else if(u.order==='amove'&&u.dest)pathTo(u,u.dest.x,u.dest.y)}
@@ -264,6 +269,7 @@ function execCmd(tm,o){const T=G.teams[tm],own=ids=>(ids||[]).map(i=>ents.get(i)
   case'rally':{const b=B();if(b)b.rally={x:o.x,y:o.y};break}
   case'prim':{const b=B();if(b){for(const x of G.blds)if(x.team===tm&&x.type===b.type)x.primary=false;b.primary=true}break}
   case'rep':{const b=B();if(b)b.repair=!b.repair;break}
+  case'repu':{let n=0,no=0;for(const u of own(o.ids))if(u.hp<u.mhp){if(sendRepair(u))n++;else no++}if(no&&!n)notify(tm,'repNone',{cls:'w'});break}
   case'sell':{const b=B();if(!b||b.type==='hq')return;T.cr+=Math.floor(b.d.cost*.5*(b.hp/b.mhp));for(let y=b.ty;y<b.ty+b.h;y++)for(let x=b.tx;x<b.tx+b.w;x++)bgrid[y*MW+x]=0;b.dead=true;ents.delete(b.id);G.dirtyB=true;calcPower(tm);fxEv('x',b.x,b.y,.6);if(!b.d.water){const f=freeTile(b.tx,b.ty+b.h,'L',true);mkUnit('rifle',tm,(f.x+.5)*TILE,(f.y+.5)*TILE)}if(G.selB===b){G.selB=null;closeCtx()}break}
   case'upg':{const b=B();if(!b||b.lvl>=3||b.up||b.build<1)return;b.up={p:0,paid:0};break}
   case'cupg':{const b=B();if(b&&b.up){T.cr+=b.up.paid;b.up=null}break}

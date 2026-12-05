@@ -1,6 +1,6 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,VERSION='2.0.0';
+const TILE=32,STEP=1/60,VERSION='2.2.0';
 const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'}];
 
 // Nationen: mod = Spielwerte-Multiplikatoren; tank/jet/heli = Typenbezeichnungen

@@ -55,7 +55,7 @@ function openCtx(b){ctxB=b;const el=$('ctx'),own=b.team===G.me,d=b.d;let h=`<div
   if(b.type==='tech'){const r=$('cRes');for(const k of RES_IDS){const e=document.createElement('button');e.className='ib';e.dataset.k=k;e.innerHTML=`${esc(t('r.'+k))} <span style="color:var(--gold)">${resCost(G.me,k)}</span><i class="bar"></i>`;e.onclick=()=>{const T=G.teams[G.me];if(T.res[k])return;if(T.rq){if(T.rq.k===k){cmd({c:'cres'});msg(t('cancelled'))}else msg(t('resBusy'),'w');return}if(!G.net||G.net.host){}cmd({c:'res',k});hintOnce('r.'+k);AU.play('click')};e.addEventListener('contextmenu',ev=>{ev.preventDefault();infoRes(k)});r.appendChild(e)}}
   if(b.type==='silo')$('cNuke').onclick=()=>{if(b.charge<1){msg(t('nukeCharging'),'w');return}G.aimNuke=b.id;G.aimPt=null;closeCtx();msg(t('nukeAim'),'w');$('place').classList.add('show');$('phint').textContent=t('nukeAim')};
   $('cUp').onclick=()=>{if(b.up){cmd({c:'cupg',bid:b.id});return}if(b.lvl>=3)return;cmd({c:'upg',bid:b.id});AU.play('click');hintOnce('upgrade')};
-  $('cRep').onclick=()=>{cmd({c:'rep',bid:b.id});b.repair=!b.repair;AU.play('click')};if($('cSell'))$('cSell').onclick=()=>{if($('cSell').dataset.c){cmd({c:'sell',bid:b.id});closeCtx();AU.play('ok');msg(t('sold'))}else{$('cSell').dataset.c=1;$('cSell').textContent=t('sellConfirm',Math.floor(b.d.cost*.5*(b.hp/b.mhp)))}};
+  $('cRep').onclick=()=>{cmd({c:'rep',bid:b.id});if(G.net&&!G.net.host)b.repair=!b.repair;AU.play('click');if(b.repair||(G.net&&!G.net.host))msg(t(b.hp>=b.mhp?'repFull':'repOn'))};if($('cSell'))$('cSell').onclick=()=>{if($('cSell').dataset.c){cmd({c:'sell',bid:b.id});closeCtx();AU.play('ok');msg(t('sold'))}else{$('cSell').dataset.c=1;$('cSell').textContent=t('sellConfirm',Math.floor(b.d.cost*.5*(b.hp/b.mhp)))}};
   if($('cPrim'))$('cPrim').onclick=()=>{cmd({c:'prim',bid:b.id});msg(t('primarySet'))}}
  posCtx();updCtx();hintOnce('ctx')}
 function posCtx(){if(!ctxB)return;const el=$('ctx');if(matchMedia('(orientation:portrait)').matches)return;const z=G.cam.z,sx=(ctxB.x-G.cam.x)*z,sy=(ctxB.y-G.cam.y)*z,w=el.offsetWidth,h=el.offsetHeight;let x=sx+ctxB.w*TILE*z/2+10,y=sy-h/2;if(x+w>vw-8)x=sx-ctxB.w*TILE*z/2-w-10;x=clamp(x,60,Math.max(60,vw-w-8));y=clamp(y,58,Math.max(58,vh-h-8));el.style.left=x+'px';el.style.top=y+'px'}
@@ -70,9 +70,10 @@ function infoRes(k){msg(t('r.'+k+'.d'))}
 // ----- Auswahl-Info -----
 function refreshInfo(){const el=$('info');if(G.sel.length){const cnt={};for(const u of G.sel)cnt[u.type]=(cnt[u.type]||0)+1;let h=`<div class="t">${G.sel.length} ${esc(t(G.sel.length===1?'unit':'units'))}</div><div class="row">`;for(const k in cnt)h+=`<span class="chip">${cnt[k]}× ${esc(uName(G.me,k))}</span>`;h+='</div>';
   if(G.sel.length===1){const u=G.sel[0];h+=`<div class="note">${esc(t('rank'+u.rank))}${u.d.jet?' · '+esc(t('ammo'))+' '+u.ammo+'/'+u.d.ammo:''}</div>`}
+  if(G.sel.some(u=>u.hp<u.mhp))h+=`<div class="row" style="margin-top:6px"><button class="ib" data-a="repu">${esc(t('repUnits'))}</button></div>`;
   if(G.sel.some(u=>u.d.jet))h+=`<div class="row" style="margin-top:6px"><button class="ib" data-a="rtb">${esc(t('rtb'))}</button></div>`;
   if(G.sel.some(u=>u.type==='harv'))h+=`<div class="note">${esc(t('harvHint'))}</div>`;el.innerHTML=h;el.classList.add('show')}else el.classList.remove('show')}
-$('info').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!G)return;if(a.dataset.a==='rtb'){cmd({c:'rtb',ids:G.sel.map(u=>u.id)});msg(t('rtbOk'))}});
+$('info').addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!G)return;if(a.dataset.a==='rtb'){cmd({c:'rtb',ids:G.sel.map(u=>u.id)});msg(t('rtbOk'))}if(a.dataset.a==='repu'){cmd({c:'repu',ids:G.sel.map(u=>u.id)});msg(t('repGo'));hintOnce('repu')}});
 
 // ----- HUD -----
 function updHUD(){if(!G)return;const T=G.teams[G.me];T.crS+=(T.cr-T.crS)*.35;if(Math.abs(T.cr-T.crS)<1)T.crS=T.cr;$('crd').textContent=Math.floor(T.crS).toLocaleString(S.lang==='en'?'en-US':'de-DE');
