@@ -4,7 +4,7 @@ function buildOpts(setup,humans){const O=setup,seed=(Math.random()*1e9)|0;let sl
  for(const p of humans||[])slots.push({nation:p.nation,ai:false,human:p.id});
  if(O.mode!=='survival')for(const p of O.opp)slots.push({nation:p.n,ai:true});
  if(O.mode!=='survival'&&slots.length<2)slots.push({nation:'rus',ai:true});
- slots.forEach((s,i)=>s.grp=O.mode==='survival'?0:(O.teams==='team'&&slots.length>2?i%2:i));
+ slots.forEach((s,i)=>s.grp=O.mode==='survival'?0:O.teams==='coop'?(s.ai?1:0):(O.teams==='team'&&slots.length>2?i%2:i));
  return{seed,mode:O.mode,climate:O.climate,size:O.size,diff:O.diff,money:O.money,slots,setup:JSON.parse(JSON.stringify(O))}}
 function startGame(o,me,restoring){const D=DIFF[o.diff];PMAX=S.gfx==='low'?300:S.gfx==='ultra'?1100:700;
  G={opts:o,mode:o.mode,diff:o.diff,D,time:0,over:false,paused:false,me,teams:[],units:[],blds:[],projs:[],parts:[],marks:[],later:[],nukes:[],ev:[],sel:[],selB:null,place:null,amove:false,boxMode:false,aimNuke:null,cam:{x:0,y:0,z:1},shake:0,flash:0,alerts:{},fogT:0,aiT:2,oreT:2,endT:3,infoDirty:true,lastObj:'',ping:null,cps:null,score:{},surv:{dur:600,wave:0,next:60},oreDirty:new Set(),unl:new Set(),newU:new Set(),combatT:-99,net:null};
@@ -13,12 +13,18 @@ function startGame(o,me,restoring){const D=DIFF[o.diff];PMAX=S.gfx==='low'?300:S
  if(o.mode==='survival'){G.waveTeam=G.teams.length;const en=NAT_IDS.filter(n=>n!==o.slots[0].nation);G.teams.push(mkTeam(G.waveTeam,{nation:en[(o.seed>>>3)%en.length],col:1,grp:1,ai:false,cr:0}));G.teams[G.waveTeam].alive=true}
  G.grps=[...new Set(G.teams.map(T=>T.grp))];G.grpCol={};for(const T of G.teams)if(G.grpCol[T.grp]===undefined)G.grpCol[T.grp]=T.col;
  if(o.mode==='domination')G.cps=W.cps.map(p=>({x:p.x,y:p.y,owner:-1,prog:0}));
- if(!restoring&&!o.guest){o.slots.forEach((s,i)=>setupBase(i,W.starts[i],W.oreNear[i],o.mode));for(let i=0;i<G.teams.length;i++)if(G.teams[i].ai)aiInit(i)}
- const st=W.starts[Math.min(me,W.starts.length-1)];G.cam.z=matchMedia('(orientation:portrait)').matches?1.05:1;resize();G.cam.x=st.x*TILE-vw/G.cam.z/2;G.cam.y=st.y*TILE-vh/G.cam.z/2;clampCam();
+  const SP=startPositions(o,W);G.startPos=SP;
+ if(!restoring&&!o.guest){o.slots.forEach((s,i)=>setupBase(i,SP[i].s,SP[i].ore,o.mode));for(let i=0;i<G.teams.length;i++)if(G.teams[i].ai)aiInit(i)}
+ const st=SP[Math.min(me,SP.length-1)].s;keepAwake(true);G.cam.z=matchMedia('(orientation:portrait)').matches?1.05:1;resize();G.cam.x=st.x*TILE-vw/G.cam.z/2;G.cam.y=st.y*TILE-vh/G.cam.z/2;clampCam();
  for(const g of Object.keys(TABS))for(const k of TABS[g])if(avail(me,k))G.unl.add(k);
  updFog();G.teams[me].crS=G.teams[me].cr;tab='b';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab==='b'));buildGrid();endPlace();closeCtx();updHUD();
  MUS.mode='game';AU.unlock();MUS.start();autoT=180;
  if(!restoring){const tips=o.mode==='survival'?['tipSurv1','tipSurv2']:o.mode==='domination'?['tipDom1','tip2','tip3']:['tipConq1','tip2','tip3'];tips.forEach((k,i)=>setTimeout(()=>{if(G&&S.hints)msg(t(k),null,null,'tip'+i)},900+i*3600));VO.say(o.mode==='survival'?'v.survStart':'v.start',1)}}
+// Startplätze: Verbündete nebeneinander; im Überlebensmodus bekommen Mitspieler eine eigene Basis neben dem Zentrum
+function startPositions(o,W){const n=o.slots.length,SP=[];if(o.mode==='survival'){const c=W.starts[0];SP.push({s:c,ore:W.oreNear[0]});const offs=[[11,0],[-11,0],[0,11],[0,-11]];for(let i=1;i<n;i++){const o2=offs[(i-1)%4];let best=null;for(let r=0;r<8&&!best;r++)for(let dy=-r;dy<=r&&!best;dy++)for(let dx=-r;dx<=r&&!best;dx++){const x=c.x+o2[0]+dx,y=c.y+o2[1]+dy;let ok=true;for(let yy=y-2;yy<=y+2&&ok;yy++)for(let xx=x-2;xx<=x+2;xx++)if(!inb(xx,yy)||!passL[yy*MW+xx]||ore[yy*MW+xx]>0||terr[yy*MW+xx]===T_BRIDGE){ok=false;break}if(ok)best={x,y}}SP.push({s:best||{x:clamp(c.x+o2[0],4,MW-5),y:clamp(c.y+o2[1],4,MH-5)},ore:W.oreNear[0]})}return SP}
+ const idx=o.slots.map((s,i)=>i),gs={};o.slots.forEach(s=>gs[s.grp]=(gs[s.grp]||0)+1);
+ if(Object.values(gs).some(k=>k>1)){const order=W.starts.map((s,i)=>i).sort((a,b)=>W.starts[a].x-W.starts[b].x||W.starts[a].y-W.starts[b].y);o.slots.map((s,i)=>i).sort((a,b)=>o.slots[a].grp-o.slots[b].grp||a-b).forEach((si,k)=>idx[si]=order[k])}
+ return idx.map(k=>({s:W.starts[k],ore:W.oreNear[k]}))}
 function setupBase(i,s,oreC,mode){const T=G.teams[i];const hq=mkBld('hq',i,s.x-1,s.y-1,true);
  const put=(type,cx,cy)=>{const sp=findSpot(i,type,cx,cy);return sp?placeBld(i,type,sp.x,sp.y,true):null};
  put('power',s.x+(s.x<MW/2?-3:3),s.y);put('refinery',(s.x+oreC.x)/2,(s.y+oreC.y)/2);
