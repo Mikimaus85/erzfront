@@ -27,12 +27,12 @@ function lobbyBroadcast(){if(G||!G_LOBBY.peers.length)return;const O=SETUP;netBr
 let netAcc=0;
 function netHostTick(dt){netAcc+=dt;if(netAcc<.12)return;netAcc=0;const ev=G.ev;G.ev=[];
  const us=G.units.map(u=>[u.id,UTI.indexOf(u.type),u.team,Math.round(u.x),Math.round(u.y),Math.round(u.a*100),Math.round(u.ta*100),Math.round(u.hp),Math.round(u.mhp),(u.moving?1:0)|(u.mining?2:0)|(u.landed?4:0)|(u.flash>0?8:0),Math.round(u.load),u.rank,Math.round(u.alt||0),u.det,u.ammo]);
- const bs=G.blds.map(b=>[b.id,BTI.indexOf(b.type),b.team,b.tx,b.ty,Math.round(b.hp),Math.round(b.mhp),Math.round(b.build*100),b.lvl,Math.round(b.ta*100),(b.repair?1:0)|(b.flash>0?2:0)|(b.primary?4:0),Math.round(b.charge*1000),b.up?Math.round(b.up.p*100):-1,b.rally?[Math.round(b.rally.x),Math.round(b.rally.y)]:0,b.seen]);
+ const bs=G.blds.map(b=>[b.id,BTI.indexOf(b.type),b.team,b.tx,b.ty,Math.round(b.hp),Math.round(b.mhp),Math.round(b.build*100),b.lvl,Math.round(b.ta*100),(b.repair?1:0)|(b.flash>0?2:0)|(b.primary?4:0),Math.round(b.charge*1000),b.up?Math.round(b.up.p*100):-1,b.rally?[Math.round(b.rally.x),Math.round(b.rally.y)]:0,b.seen,WH_IDS.indexOf(b.wh||'nuke')]);
  const ps=G.projs.map(p=>[PK.indexOf(p.k),Math.round(p.x),Math.round(p.y),Math.round((p.a||0)*100),Math.round((p.t||0)*100),Math.round(p.h||0)]);
  const ore2=[];for(const i of G.oreDirty)ore2.push(i,Math.round(ore[i]));G.oreDirty.clear();
- const pub=G.teams.map(T=>[Math.round(T.cr),T.pp,T.pu,T.alive?1:0,T.ai?1:0]);
+ const pub=G.teams.map(T=>[Math.round(T.cr),T.pp,T.pu,T.alive?1:0,T.ai?1:0,T.kills,T.lost,Math.round(T.mined),T.made]);
  for(const p of G_LOBBY.peers){if(!p.dc||p.dc.readyState!=='open'||p.team<0||p.lost)continue;const T=G.teams[p.team];let oreP=ore2;if(p.fullOre){p.fullOre=false;oreP=[];for(let i=0;i<NN;i++)if(oreMax[i])oreP.push(i,Math.round(ore[i]))}
-  send(p.dc,{t:'s',tm:G.time,u:us,b:bs,p:ps,o:oreP,pub,my:{bq:T.bq,q:T.q,rq:T.rq,res:T.res,low:T.low,kills:T.kills,lost:T.lost,made:T.made,mined:Math.round(T.mined),built:T.built},ev,cps:G.cps,sc:G.score,sv:[G.surv.wave,G.surv.next],nk:G.nukes,nm:G.nukeMark,nt:p.nt||[]});p.nt=[]}}
+  send(p.dc,{t:'s',tm:G.time,u:us,b:bs,p:ps,o:oreP,pub,my:{bq:T.bq,q:T.q,rq:T.rq,res:T.res,low:T.low,kills:T.kills,lost:T.lost,made:T.made,mined:Math.round(T.mined),built:T.built,abT:T.abT,fortT:T.fortT},ev,cps:G.cps,sc:G.score,sv:[G.surv.wave,G.surv.next],nk:G.nukes,nm:G.nukeMark,fl:G.fly,pg:G.pings,nz:nzSnap(),nt:p.nt||[]});p.nt=[]}}
 function netNotify(team,key,o){for(const p of G_LOBBY.peers)if(team===-1||p.team===team){p.nt=p.nt||[];p.nt.push([key,o.args||[],o.cls||'',o.voice||'',o.cool||0])}}
 // --- Gast ---
 async function guestJoin(code){const o=await dec(code),pc=new RTCPeerConnection(ICE);G_GUEST={pc,dc:null,last:0};
@@ -55,19 +55,19 @@ function applySnap(m){G.snapT=performance.now();G.time=m.tm;const seen=new Set()
   u.px=u.x;u.py=u.y;u.pa=u.a;u.pta=u.ta;u.nx=a[3];u.ny=a[4];u.na=a[5]/100;u.nta=a[6]/100;if(u.hp>a[7])u.hitT=G.time;u.hp=a[7];u.mhp=a[8];u.moving=!!(a[9]&1);u.mining=!!(a[9]&2);u.landed=!!(a[9]&4);if(a[9]&8)u.flash=.08;u.load=a[10];u.rank=a[11];u.nalt=a[12];u.det=a[13];u.ammo=a[14];seen.add(u.id)}
  for(const u of G.units)if(!seen.has(u.id)){u.dead=true;ents.delete(u.id)}G.units=G.units.filter(u=>!u.dead);G.sel=G.sel.filter(u=>!u.dead);
  const bseen=new Set();for(const a of m.b){let b=ents.get(a[0]);const type=BTI[a[1]],d=BT[type];if(!b){b={id:a[0],k:'b',type,d,team:a[2],tx:a[3],ty:a[4],w:d.w,h:d.h,x:(a[3]+d.w/2)*TILE,y:(a[4]+d.h/2)*TILE,anim:R()*10,smk:0,cds:[],hitT:-9};ents.set(b.id,b);G.blds.push(b);G.blds.sort((x,y)=>x.ty+x.h-y.ty-y.h);for(let y=b.ty;y<b.ty+b.h;y++)for(let x=b.tx;x<b.tx+b.w;x++)bgrid[y*MW+x]=b.id;if(allyOfMe(b.team))revealAround(b.x,b.y,d.sight)}
-  if(b.hp>a[5])b.hitT=G.time;b.hp=a[5];b.mhp=a[6];b.build=a[7]/100;b.lvl=a[8];b.ta=a[9]/100;b.repair=!!(a[10]&1);if(a[10]&2)b.flash=.08;b.primary=!!(a[10]&4);b.charge=a[11]/1000;b.up=a[12]>=0?{p:a[12]/100}:null;b.rally=a[13]?{x:a[13][0],y:a[13][1]}:null;b.seen=a[14];bseen.add(b.id)}
+  if(b.hp>a[5])b.hitT=G.time;b.hp=a[5];b.mhp=a[6];b.build=a[7]/100;b.lvl=a[8];b.ta=a[9]/100;b.repair=!!(a[10]&1);if(a[10]&2)b.flash=.08;b.primary=!!(a[10]&4);b.charge=a[11]/1000;b.up=a[12]>=0?{p:a[12]/100}:null;b.rally=a[13]?{x:a[13][0],y:a[13][1]}:null;b.seen=a[14];b.wh=WH_IDS[a[15]]||'nuke';bseen.add(b.id)}
  for(const b of G.blds)if(!bseen.has(b.id)){b.dead=true;ents.delete(b.id);for(let y=b.ty;y<b.ty+b.h;y++)for(let x=b.tx;x<b.tx+b.w;x++)bgrid[y*MW+x]=0;if(G.selB===b){G.selB=null;closeCtx()}}G.blds=G.blds.filter(b=>!b.dead);
  G.projs=m.p.map(a=>({k:PK[a[0]],x:a[1],y:a[2],a:a[3]/100,t:a[4]/100,h:a[5]}));
  for(let i=0;i<m.o.length;i+=2)ore[m.o[i]]=m.o[i+1];
- m.pub.forEach((p,i)=>{const T=G.teams[i];if(!T)return;T.cr=p[0];T.pp=p[1];T.pu=p[2];T.alive=!!p[3];T.ai=!!p[4]});const T=G.teams[G.me];Object.assign(T,m.my);
+ m.pub.forEach((p,i)=>{const T=G.teams[i];if(!T)return;T.cr=p[0];T.pp=p[1];T.pu=p[2];T.alive=!!p[3];T.ai=!!p[4];T.kills=p[5];T.lost=p[6];T.mined=p[7];T.made=p[8]});const T=G.teams[G.me];Object.assign(T,m.my);
  for(const e of m.ev)fx(e[0],e[1],e[2],e[3],e[4]);for(const n of m.nt){if(n[0]==='bdone'&&T.bq)T.bq.ready=true;msg(t(n[0],...argT(n[1])),n[2],n[3],n[0]+n[1].join('|'),n[4]||undefined)}
- G.cps=m.cps;G.score=m.sc;G.surv.wave=m.sv[0];G.surv.next=m.sv[1];G.nukes=m.nk;G.nukeMark=m.nm;G.infoDirty=G.infoDirty||G.sel.length>0}
+ G.cps=m.cps;G.score=m.sc;G.surv.wave=m.sv[0];G.surv.next=m.sv[1];G.nukes=m.nk;G.nukeMark=m.nm;G.fly=m.fl||[];G.pings=m.pg||[];if(m.nz)nzApply(m.nz);G.infoDirty=G.infoDirty||G.sel.length>0}
 function guestUpdate(dt){const k=clamp((performance.now()-(G.snapT||0))/120,0,1);
  for(const u of G.units){if(u.nx===undefined)continue;u.x=lerp(u.px,u.nx,k);u.y=lerp(u.py,u.ny,k);u.a=u.pa+angD(u.pa,u.na)*k;u.ta=u.pta+angD(u.pta,u.nta)*k;u.alt=lerp(u.alt||0,u.nalt||0,.2);u.anim+=dt;u.flash-=dt;if(u.moving)u.trk+=u.d.spd*dt}
  for(const b of G.blds){b.anim+=dt;b.flash-=dt;if(onScreen(b.x,b.y,80)&&b.build>=1&&b.hp<b.mhp*.5&&R()<dt*7)P({t:'smoke',x:b.x+(R()-.5)*b.w*TILE*.6,y:b.y-8,vx:4,vy:-14,life:2,max:2,r:7+R()*5})}
- for(const n of G.nukes)n.t=Math.min(1,n.t+dt/n.dur);
+ for(const n of G.nukes)n.t=Math.min(1,n.t+dt/n.dur);for(const f of G.fly)f.t=Math.min(1,f.t+dt/f.dur);
  if(G.later.length){const now=G.time,due=G.later.filter(l=>l.t<=now);if(due.length){G.later=G.later.filter(l=>l.t>now);for(const l of due)l.fn()}}
- updParts(dt);G.marks=G.marks.filter(m=>(m.life-=dt)>0);G.fogT-=dt;if(G.fogT<=0){G.fogT=.2;updFog()}G.shake=Math.max(0,G.shake-dt*14);G.flash=Math.max(0,G.flash-dt*.7)}
+ updFauna(dt);updParts(dt);G.marks=G.marks.filter(m=>(m.life-=dt)>0);G.fogT-=dt;if(G.fogT<=0){G.fogT=.2;updFog()}G.shake=Math.max(0,G.shake-dt*14);G.flash=Math.max(0,G.flash-dt*.7)}
 
 // --- Oberfläche Mehrspieler ---
 let mpInvite=null;

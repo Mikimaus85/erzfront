@@ -1,4 +1,4 @@
-# Erzfront – Kampf um Seltene Erden (v2.1)
+# Erzfront – Kampf um Seltene Erden (v3.0)
 
 Alle Dateien liegen in EINEM Ordner, damit sie sich vom iPhone in einem Schritt auf GitHub hochladen lassen.
 

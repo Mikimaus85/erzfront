@@ -1,7 +1,8 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,VERSION='2.3.0';
-const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'}];
+const TILE=32,STEP=1/60,VERSION='3.2.0';
+const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];
+const CIVCOL={m:'#d9d1bf',d:'#7e7564',l:'#f6f1e4'},REBCOL={m:'#6b5e4c',d:'#2a241c',l:'#b9a98d'};
 
 // Nationen: mod = Spielwerte-Multiplikatoren; tank/jet/heli = Typenbezeichnungen
 const NAT_IDS=['usa','fra','deu','gbr','rus','prk','chn','jpn','ind','pak','nato','brics','bra','yug'];
@@ -19,7 +20,9 @@ const NAT={
  nato:{mod:{sight:1.2,dmg_all:1.05},tank:'Leopard 2A7',jet:'F-35',heli:'AH-64',sub:'U-212'},
  brics:{mod:{cost_all:.92},tank:'T-90MS',jet:'Su-35',heli:'Ka-52',sub:'Kilo'},
  bra:{mod:{harv:1.2},tank:'Leopard 1',jet:'Gripen',heli:'Fennec',sub:'Riachuelo'},
- yug:{mod:{hp_inf:1.25,dmg_def:1.15},tank:'M-84',jet:'J-22 Orao',heli:'Gazelle Gama',sub:'Sava'}
+ yug:{mod:{hp_inf:1.25,dmg_def:1.15},tank:'M-84',jet:'J-22 Orao',heli:'Gazelle Gama',sub:'Sava'},
+ civ:{mod:{},tank:'',jet:'',heli:'',sub:''},
+ reb:{mod:{},tank:'T-55',jet:'MiG-21',heli:'Mi-8',sub:'–'}
 };
 
 // Einheiten. cls: inf/light/heavy/air/ship/sub · mv: L(and)/A(ir)/S(ee) · tg: g=Boden s=Schiffe u=U-Boote a=Luft
@@ -41,6 +44,9 @@ const UT={
  boat:{cls:'ship',mv:'S',hp:320,spd:85,sight:8,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',cost:500,time:8,src:'shipyard',r:12,bl:10,tier:1},
  destroyer:{cls:'ship',mv:'S',hp:950,spd:60,sight:9,detect:6,ws:[{wp:'naval',dmg:45,rof:1.4,rng:7.5,tg:'gsa',bl:14},{wp:'depth',dmg:60,rof:2,rng:4,tg:'u',bl:0}],cost:1600,time:18,src:'shipyard',r:16,tier:2},
  sub:{cls:'sub',mv:'S',stealth:1,detect:4,hp:520,spd:54,sight:7,wp:'torp',dmg:130,rof:3,rng:6.5,tg:'su',cost:1300,time:16,src:'shipyard',r:13,bl:12,tier:2},
+ robot:{cls:'heavy',mv:'L',robo:1,hp:820,spd:48,sight:7.5,ws:[{wp:'mg',dmg:22,rof:.22,rng:5.5,tg:'gs',bl:12},{wp:'rocket',dmg:52,rof:2.6,rng:6.5,tg:'gsa',bl:6}],cost:1600,time:16,src:'factory',r:12,tier:3,needRes:'auto'},
+ ucav:{cls:'air',mv:'A',jet:1,alt:40,hp:340,spd:235,sight:9,wp:'missile',dmg:58,rof:.8,rng:7.5,tg:'gs',ammo:6,cost:1500,time:15,src:'airfield',r:12,bl:10,tier:3,needRes:'auto'},
+ kami:{cls:'air',mv:'A',hover:1,kami:1,alt:16,hp:70,spd:175,sight:8.5,boom:230,bsplash:46,cost:350,time:5,src:'airfield',r:7,tier:3,needRes:'auto'},
  cruiser:{cls:'ship',mv:'S',hp:1500,spd:42,sight:10,detect:3,ws:[{wp:'cruise',dmg:120,rof:4,rng:14,splash:40,tg:'gs',bl:6},{wp:'flak',dmg:16,rof:.45,rng:6,tg:'a',bl:8}],cost:2700,time:26,src:'shipyard',r:20,tier:3}
 };
 const BT={
@@ -56,12 +62,19 @@ const BT={
  sam:{w:1,h:1,hp:600,pw:-25,cost:700,sight:9,tier:2,def:1,wp:'sam',dmg:60,rof:1.6,rng:9,tg:'a',bl:10},
  airfield:{w:3,h:3,hp:1300,pw:-40,cost:1800,sight:6,tier:2,prod:'a'},
  tech:{w:3,h:3,hp:1400,pw:-60,cost:2500,sight:6,tier:2},
- silo:{w:2,h:2,hp:1500,pw:-80,cost:4000,sight:5,tier:3,needRes:'nuke'}
+ silo:{w:2,h:2,hp:1500,pw:-80,cost:4000,sight:5,tier:3,needRes:'nuke'},
+ abm:{w:2,h:2,hp:1200,pw:-50,cost:2500,sight:8,tier:3},
+ tesla:{w:1,h:1,hp:850,pw:-60,cost:1500,sight:7,tier:3,def:1,wp:'zap',dmg:95,rof:2.2,rng:6,tg:'gs',bl:0},
+ house:{w:1,h:1,hp:380,pw:0,cost:200,sight:2,nobuild:1,civ:1},
+ house2:{w:1,h:1,hp:420,pw:0,cost:200,sight:2,nobuild:1,civ:1},
+ flat:{w:2,h:2,hp:1000,pw:0,cost:500,sight:3,nobuild:1,civ:1},
+ church:{w:2,h:2,hp:800,pw:0,cost:500,sight:3,nobuild:1,civ:1},
+ camp:{w:2,h:2,hp:1400,pw:0,cost:800,sight:7,nobuild:1,def:1,wp:'mg',dmg:13,rof:.45,rng:5.5,tg:'gs',bl:10}
 };
 const PROD_SRC={i:'barracks',v:'factory',a:'airfield',s:'shipyard'};
 for(const k in UT){const d=UT[k];d.type=k;d.u=1;if(d.wp)d.ws=[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,min:d.min,splash:d.splash,bl:d.bl||10,twin:d.twin}];d.ws=d.ws||[];d.q=Object.keys(PROD_SRC).find(q=>PROD_SRC[q]===d.src);d.cat=d.cls==='inf'?'inf':d.mv==='A'?'air':d.mv==='S'?'sea':'veh'}
 for(const k in BT){const d=BT[k];d.type=k;d.ws=d.wp?[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,bl:d.bl||10}]:[]}
-const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','sam','airfield','tech','silo'],i:['rifle','gren','rocket','sniper'],v:['harv','scout','tank','aa','arty','heavy'],a:['drone','heli','fighter','bomber'],s:['boat','destroyer','sub','cruiser']};
+const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','sam','tesla','airfield','tech','silo','abm'],i:['rifle','gren','rocket','sniper'],v:['harv','scout','tank','aa','arty','heavy','robot'],a:['drone','heli','fighter','bomber','ucav','kami'],s:['boat','destroyer','sub','cruiser']};
 
 // Waffen: p = Projektiltyp, m = Schadensfaktor je Zielklasse
 const WP={
@@ -79,11 +92,12 @@ const WP={
  naval:{p:'shell',m:{inf:.6,light:.9,heavy:.9,air:.6,ship:1,bld:.9},s:'cannon'},
  depth:{p:'depth',m:{sub:1.2},s:'expl'},
  torp:{p:'torp',m:{ship:1.25,sub:1},s:'rocket'},
+ zap:{p:'zap',m:{inf:1.6,light:1.1,heavy:.95,ship:.8,bld:.6},s:'zap'},
  cruise:{p:'cruise',m:{inf:1,light:1,heavy:1,ship:1.1,bld:1.2},s:'rocket'}
 };
 const CLS_TG={inf:'g',light:'g',heavy:'g',bld:'g',ship:'s',sub:'u',air:'a'};
-const RES={weapons:{cost:1500,time:40},armor:{cost:1500,time:40},training:{cost:1200,time:35},mining:{cost:1000,time:30},nuke:{cost:3000,time:60}};
-const RES_IDS=['weapons','armor','training','mining','nuke'];
+const RES={weapons:{cost:1500,time:40},armor:{cost:1500,time:40},training:{cost:1200,time:35},mining:{cost:1000,time:30},nuke:{cost:3000,time:60},hbomb:{cost:5000,time:90},auto:{cost:4000,time:75}};
+const RES_IDS=['weapons','armor','training','mining','nuke','hbomb','auto'];
 const RANK_HP=[1,1.1,1.25,1.4],RANK_DMG=[1,1.15,1.3,1.5],RANK_XP=[0,1,3,6];
 const NUKE_T=300,NUKE_R=6.5;
 const DIFF={easy:{inc:.75,bld:.75,first:420,cd:170,wave:5,surv:.6},normal:{inc:1,bld:1,first:290,cd:130,wave:6,surv:.85},hard:{inc:1.4,bld:1.35,first:180,cd:95,wave:8,surv:1.15}};

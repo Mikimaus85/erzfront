@@ -25,6 +25,7 @@ const AU={c:null,nb:null,m:null,sfx:null,mus:null,last:{},
    case'err':this.tone(210,.16,.16,'sawtooth',140);break;
    case'place':this.noise(.3,300,'lowpass',.4);this.tone(120,.22,.3,'sine',55);break;
    case'alarm':this.tone(740,.18,.13,'square');this.tone(520,.22,.13,'square',0,.2);break;
+   case'zap':this.noise(.28,4200,'highpass',.22*v,2);this.tone(140,.28,.16*v,'sawtooth',50);this.tone(900,.12,.05*v,'square',300);break;
    case'jet':this.noise(1.6,1200,'bandpass',.18*v,.6,300);break;
   }}catch(e){}}
 };
