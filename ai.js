@@ -1,6 +1,6 @@
 'use strict';
 // ===== KI-Gegner =====
-const AI_BO=['barracks','power','factory','refinery','turret','power','radar','shipyard','sam','power','airfield','mg','turret','power','tech','refinery','sam','power','turret','abm','power','sam','tesla','turret','tesla'];
+const AI_BO=['barracks','power','factory','refinery','turret','power','radar','shipyard','sam','power','airfield','mg','turret','power','tech','refinery','sam','power','turret','abm','power','sam','tesla','turret','tesla','factory','barracks','refinery','cmbat'];
 function aiInit(tm){const T=G.teams[tm];T.aist={bo:0,wave:G.D.wave,next:G.D.first*(.85+R()*.3),alarm:null,airT:60+R()*40,navyT:90,upT:0,coast:null}}
 function enemyBlds(tm){return G.blds.filter(b=>!b.dead&&enemy(tm,b.team)&&!G.teams[b.team].neut)}
 function nearestEnemyThing(u,needSea){let best=null,bd=1e9;for(const b of G.blds){if(b.dead||!enemy(u.team,b.team)||(b.team===G.civT&&u.team!==G.rebT)||(b.team===G.rebT&&hyp(b.x-u.x,b.y-u.y)>16*TILE))continue;if(needSea&&!coastNear(b,u))continue;const d=hyp(b.x-u.x,b.y-u.y);if(d<bd){bd=d;best=b}}
@@ -25,7 +25,7 @@ function aiTick(tm){const T=G.teams[tm],A=T.aist,D=G.D;if(!A)return;const my=G.b
  // Armee
  const enemyAir=G.units.some(u=>u.d.mv==='A'&&enemy(tm,u.team));
  if(hasB(tm,'barracks')&&T.q.i.length<2&&spend>250){const r=R();T.q.i.push({type:r<.38?'rifle':r<.6?'gren':r<.85?'rocket':avail(tm,'sniper')?'sniper':'rifle',p:0,paid:0})}
- if(hasB(tm,'factory')&&T.q.v.length<2&&spend>700){const opts=['tank','tank','tank','scout'];if(avail(tm,'arty'))opts.push('arty','arty');if(avail(tm,'aa')&&enemyAir)opts.push('aa','aa');if(avail(tm,'heavy'))opts.push('heavy','heavy');if(avail(tm,'robot'))opts.push('robot','robot');T.q.v.push({type:opts[(R()*opts.length)|0],p:0,paid:0})}
+ if(hasB(tm,'factory')&&T.q.v.length<2&&spend>700){const opts=['tank','tank','tank','scout'];if(avail(tm,'arty'))opts.push('arty','arty');if(avail(tm,'aa')&&enemyAir)opts.push('aa','aa');if(avail(tm,'heavy'))opts.push('heavy','heavy');if(avail(tm,'robot'))opts.push('robot','robot');if(avail(tm,'mlrs'))opts.push('mlrs');if(avail(tm,'cmlv'))opts.push('cmlv');T.q.v.push({type:opts[(R()*opts.length)|0],p:0,paid:0})}
  if(hasB(tm,'airfield')&&T.q.a.length<1&&spend>1400){const opts=['heli','heli','fighter'];if(avail(tm,'bomber'))opts.push('bomber');if(avail(tm,'ucav'))opts.push('ucav','kami','kami');if(G.units.filter(u=>u.team===tm&&u.d.mv==='A').length<8)T.q.a.push({type:opts[(R()*opts.length)|0],p:0,paid:0})}
  if(hasB(tm,'shipyard')&&T.q.s.length<1&&spend>1200){const opts=['boat'];if(avail(tm,'destroyer'))opts.push('destroyer','destroyer','sub');if(avail(tm,'cruiser'))opts.push('cruiser');if(G.units.filter(u=>u.team===tm&&u.d.mv==='S').length<7)T.q.s.push({type:opts[(R()*opts.length)|0],p:0,paid:0})}
  for(const b of my)if(b.hp<b.mhp*.7&&T.cr>400)b.repair=true;

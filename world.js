@@ -49,11 +49,16 @@ function genWorld(o){
  // Fluss (Überleben)
  const rivers=[];if(o.mode==='survival'){const a=rng()*PI*2,b={x:ctr.x+Math.cos(a)*8,y:ctr.y+Math.sin(a)*8},e={x:ctr.x+Math.cos(a)*MW,y:ctr.y+Math.sin(a)*MH},m={x:(b.x+e.x)/2+(rng()-.5)*12,y:(b.y+e.y)/2+(rng()-.5)*12};rivers.push([b,m],[m,e])}
  const Rr=MW<=64?16:MW<=88?14:12,HW=MW*Rr,HH=MH*Rr,H=new Float32Array(HW*HH),Mo=new Float32Array(HW*HH),Tp=new Float32Array(HW*HH),RD=new Float32Array(HW*HH);
+ // Verteidigungsring um jede Basis (Felskamm mit Pässen an den Straßen) + Festungshügel
+ const rings=starts.map(s=>({x:s.x,y:s.y,r:o.mode==='survival'?15:clamp(MW*.16+2,12.5,16)})),mesas=[];
+ for(let k=0,tr=0;k<(MW<=64?2:MW<=88?3:4)&&tr<300;tr++){const x=8+rng()*(MW-16),y=8+rng()*(MH-16);if(starts.some(s=>hyp(s.x-x,s.y-y)<rings[0].r+7))continue;if(mesas.some(m=>hyp(m.x-x,m.y-y)<14))continue;if(cps.some(p=>hyp(p.x-x,p.y-y)<8))continue;mesas.push({x,y,r:3.6+rng()*1.4,ra:rng()*PI*2});k++}
  const flat=starts.map(s=>({x:s.x,y:s.y,r:o.mode==='survival'?8:6}));for(const p of cps)flat.push({x:p.x,y:p.y,r:3});
  for(let y=0;y<HH;y++){const ty=(y+.5)/Rr;for(let x=0;x<HW;x++){const tx=(x+.5)/Rr,i=y*HW+x;
   let h=fbm(N1,tx/15,ty/15,5);h=(h-.5)*2.2+.5;const r=fbm(N3,tx/10+40,ty/10+40,3);h+=Math.max(0,r-.58)*1.1;
   if(climate==='islands')h+=(fbm(N4,tx/9,ty/9,3)-.5)*.5-.04;
   const de=Math.min(tx,ty,MW-tx,MH-ty);h-=sm((7-de)/6)*.45;
+  if(h>=WL-.01){for(const g of rings){const d=hyp(tx-g.x,ty-g.y);if(d>g.r+5)continue;const a=Math.atan2(ty-g.y,tx-g.x),rr=g.r+(N4(Math.cos(a)*2.2+g.x*.37+50,Math.sin(a)*2.2+g.y*.37+50)-.5)*3,k=sm(1-Math.abs(d-rr)/2.3),k2=sm(1-Math.abs(d-(rr-2.6))/1.7)*.7;h=Math.max(h,lerp(h,.9,k),lerp(h,.655,k2))}
+   for(const m of mesas){const d=hyp(tx-m.x,ty-m.y);if(d>m.r+3)continue;const a=Math.atan2(ty-m.y,tx-m.x),gap=Math.abs(angD(a,m.ra))<.5,rim=sm(1-Math.abs(d-m.r)/1.2);h=Math.max(h,lerp(h,.655,sm((m.r+.6-d)/1.2)));if(gap)h=Math.min(Math.max(h,lerp(h,.6,sm((m.r+2-d)/2))),.67);else h=Math.max(h,lerp(h,.88,rim))}}
   for(const[b,e]of bays){const d=hyp(tx-b.x,ty-b.y);h-=sm((4.8-d)/2.4)*.55;const ds=distSeg(tx,ty,b,e);h-=sm((2.4-ds)/1.3)*.5}
   for(const[a,b]of rivers){const ds=distSeg(tx,ty,a,b);h-=sm((1.9-ds)/1)*.6}
   for(const f of flat){const d=hyp(tx-f.x,ty-f.y);const k=sm((f.r+2-d)/2);h=h+(.52-h)*k}
@@ -77,7 +82,7 @@ function genWorld(o){
  const fields=[],oreNear=[];
  const addField=(cx,cy,rr,rich)=>{fields.push({x:cx,y:cy});for(let y=cy-7;y<=cy+7;y++)for(let x=cx-7;x<=cx+7;x++){if(!inb(x,y))continue;const i=y*MW+x;if(!reachL[i]||terr[i]===T_BRIDGE||terr[i]===T_HIGH&&rng()<.4)continue;const dd=hyp(x-cx,y-cy)+(N3(x*.6,y*.6)-.5)*2.4;if(dd>=rr)continue;let ok=true;for(const s of starts)if(hyp(x-s.x,y-s.y)<(o.mode==='survival'?7.5:5.5))ok=false;for(const p of cps)if(hyp(x-p.x,y-p.y)<3)ok=false;if(!ok)continue;const a=Math.round(lerp(rich?800:560,220,dd/rr));ore[i]=a;oreMax[i]=a}};
  const nearReach=(x,y)=>{x=Math.round(x);y=Math.round(y);for(let r=0;r<14;r++)for(let oy=-r;oy<=r;oy++)for(let ox=-r;ox<=r;ox++){const nx=x+ox,ny=y+oy;if(inb(nx,ny)&&reachL[ny*MW+nx]&&terr[ny*MW+nx]===T_LAND)return{x:nx,y:ny}}return{x,y}};
- for(const s of starts){const dx=MW/2-s.x,dy=MH/2-s.y,l=hyp(dx,dy)||1,side=rng()<.5?1:-1;const cc=nearReach(s.x+dx/l*9.5-dy/l*3.5*side,s.y+dy/l*9.5+dx/l*3.5*side);addField(cc.x,cc.y,3.6);oreNear.push(cc);
+ for(const s of starts){const dx=MW/2-s.x,dy=MH/2-s.y,l=hyp(dx,dy)||1,side=rng()<.5?1:-1;const cc=nearReach(s.x+dx/l*8-dy/l*3*side,s.y+dy/l*8+dx/l*3*side);addField(cc.x,cc.y,3.6);oreNear.push(cc);
   if(o.mode==='survival'){for(const a of[2.2,4.3]){const c2=nearReach(s.x+Math.cos(a)*11,s.y+Math.sin(a)*11);addField(c2.x,c2.y,3.2)}}}
  if(starts.length>1){const cc=nearReach(MW/2+(rng()-.5)*4,MH/2+(rng()-.5)*4);addField(cc.x,cc.y,3.4,true)}
  let tries=0;const want=Math.round(MW*MH/900);

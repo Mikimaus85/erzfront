@@ -1,6 +1,6 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,VERSION='3.2.0';
+const TILE=32,STEP=1/60,VERSION='3.3.0';
 const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];
 const CIVCOL={m:'#d9d1bf',d:'#7e7564',l:'#f6f1e4'},REBCOL={m:'#6b5e4c',d:'#2a241c',l:'#b9a98d'};
 
@@ -44,6 +44,10 @@ const UT={
  boat:{cls:'ship',mv:'S',hp:320,spd:85,sight:8,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',cost:500,time:8,src:'shipyard',r:12,bl:10,tier:1},
  destroyer:{cls:'ship',mv:'S',hp:950,spd:60,sight:9,detect:6,ws:[{wp:'naval',dmg:45,rof:1.4,rng:7.5,tg:'gsa',bl:14},{wp:'depth',dmg:60,rof:2,rng:4,tg:'u',bl:0}],cost:1600,time:18,src:'shipyard',r:16,tier:2},
  sub:{cls:'sub',mv:'S',stealth:1,detect:4,hp:520,spd:54,sight:7,wp:'torp',dmg:130,rof:3,rng:6.5,tg:'su',cost:1300,time:16,src:'shipyard',r:13,bl:12,tier:2},
+ mlrs:{cls:'light',mv:'L',lr:1,hp:380,spd:58,sight:7,ws:[{wp:'gmlrs',dmg:46,rof:8,rng:13,splash:22,salvo:6,tg:'gs',bl:6}],cost:1500,time:15,src:'factory',r:12,tier:2},
+ cmlv:{cls:'light',mv:'L',lr:1,hp:360,spd:50,sight:6,ws:[{wp:'cruise',dmg:250,rof:11,rng:22,splash:44,tg:'gs',bl:12}],cost:2300,time:20,src:'factory',r:13,tier:3},
+ chinook:{cls:'air',mv:'A',hover:1,alt:30,hp:560,spd:125,sight:7,cap:{v:1,i:6},cost:1200,time:12,src:'airfield',r:14,tier:2},
+ cargo:{cls:'air',mv:'A',hover:1,plane:1,alt:46,hp:950,spd:150,sight:8,cap:{v:3,i:12},cost:2200,time:20,src:'airfield',r:20,tier:3},
  robot:{cls:'heavy',mv:'L',robo:1,hp:820,spd:48,sight:7.5,ws:[{wp:'mg',dmg:22,rof:.22,rng:5.5,tg:'gs',bl:12},{wp:'rocket',dmg:52,rof:2.6,rng:6.5,tg:'gsa',bl:6}],cost:1600,time:16,src:'factory',r:12,tier:3,needRes:'auto'},
  ucav:{cls:'air',mv:'A',jet:1,alt:40,hp:340,spd:235,sight:9,wp:'missile',dmg:58,rof:.8,rng:7.5,tg:'gs',ammo:6,cost:1500,time:15,src:'airfield',r:12,bl:10,tier:3,needRes:'auto'},
  kami:{cls:'air',mv:'A',hover:1,kami:1,alt:16,hp:70,spd:175,sight:8.5,boom:230,bsplash:46,cost:350,time:5,src:'airfield',r:7,tier:3,needRes:'auto'},
@@ -64,6 +68,7 @@ const BT={
  tech:{w:3,h:3,hp:1400,pw:-60,cost:2500,sight:6,tier:2},
  silo:{w:2,h:2,hp:1500,pw:-80,cost:4000,sight:5,tier:3,needRes:'nuke'},
  abm:{w:2,h:2,hp:1200,pw:-50,cost:2500,sight:8,tier:3},
+ cmbat:{w:2,h:2,hp:1300,pw:-70,cost:3500,sight:6,tier:3,lr:1,wp:'cruise',dmg:520,rof:32,rng:48,splash:62,tg:'gs',bl:0},
  tesla:{w:1,h:1,hp:850,pw:-60,cost:1500,sight:7,tier:3,def:1,wp:'zap',dmg:95,rof:2.2,rng:6,tg:'gs',bl:0},
  house:{w:1,h:1,hp:380,pw:0,cost:200,sight:2,nobuild:1,civ:1},
  house2:{w:1,h:1,hp:420,pw:0,cost:200,sight:2,nobuild:1,civ:1},
@@ -73,8 +78,8 @@ const BT={
 };
 const PROD_SRC={i:'barracks',v:'factory',a:'airfield',s:'shipyard'};
 for(const k in UT){const d=UT[k];d.type=k;d.u=1;if(d.wp)d.ws=[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,min:d.min,splash:d.splash,bl:d.bl||10,twin:d.twin}];d.ws=d.ws||[];d.q=Object.keys(PROD_SRC).find(q=>PROD_SRC[q]===d.src);d.cat=d.cls==='inf'?'inf':d.mv==='A'?'air':d.mv==='S'?'sea':'veh'}
-for(const k in BT){const d=BT[k];d.type=k;d.ws=d.wp?[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,bl:d.bl||10}]:[]}
-const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','sam','tesla','airfield','tech','silo','abm'],i:['rifle','gren','rocket','sniper'],v:['harv','scout','tank','aa','arty','heavy','robot'],a:['drone','heli','fighter','bomber','ucav','kami'],s:['boat','destroyer','sub','cruiser']};
+for(const k in BT){const d=BT[k];d.type=k;d.ws=d.wp?[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,bl:d.bl||10,splash:d.splash}]:[]}
+const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','sam','tesla','airfield','tech','cmbat','silo','abm'],i:['rifle','gren','rocket','sniper'],v:['harv','scout','tank','aa','arty','mlrs','heavy','cmlv','robot'],a:['drone','heli','chinook','fighter','bomber','cargo','ucav','kami'],s:['boat','destroyer','sub','cruiser']};
 
 // Waffen: p = Projektiltyp, m = Schadensfaktor je Zielklasse
 const WP={
@@ -92,6 +97,7 @@ const WP={
  naval:{p:'shell',m:{inf:.6,light:.9,heavy:.9,air:.6,ship:1,bld:.9},s:'cannon'},
  depth:{p:'depth',m:{sub:1.2},s:'expl'},
  torp:{p:'torp',m:{ship:1.25,sub:1},s:'rocket'},
+ gmlrs:{p:'salvo',m:{inf:1.2,light:1.1,heavy:.85,ship:.85,bld:.9},s:'rocket'},
  zap:{p:'zap',m:{inf:1.6,light:1.1,heavy:.95,ship:.8,bld:.6},s:'zap'},
  cruise:{p:'cruise',m:{inf:1,light:1,heavy:1,ship:1.1,bld:1.2},s:'rocket'}
 };

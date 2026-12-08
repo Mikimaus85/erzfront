@@ -12,6 +12,7 @@ function tap(sx,sy,mouse,shift){const w=s2w(sx,sy);AU.unlock();
  if(G.pingMode){cmd({c:'ping',x:w.x,y:w.y,k:G.sel.length?'atk':'help'});G.pingMode=0;updGroupBar();AU.play('alarm');msg(t('pingSent'),'g');return}
  if(G.place){if(mouse)tryPlace();else setGhost(w.x,w.y);return}
  const hit=pick(w.x,w.y,(mouse?6:16)/G.cam.z),now=performance.now();
+ if(hit&&hit.team===G.me&&hit.k==='u'&&hit.d.cap&&G.sel.length&&!G.sel.includes(hit)){const bo=G.sel.filter(canBoard);if(bo.length){cmd({c:'board',ids:ids(bo),tid:hit.id});mark(hit.x,hit.y,'#ffd166');AU.play('click');msg(t('boarding'),'g');return}}
  if(hit&&hit.team===G.me&&hit.k==='u'){if(now-lastTap.t<330&&lastTap.type===hit.type)selectUnits(G.units.filter(u=>u.team===G.me&&u.type===hit.type&&onScreen(u.x,u.y,0)));else if(shift){if(G.sel.includes(hit))G.sel=G.sel.filter(u=>u!==hit);else G.sel.push(hit);G.infoDirty=true}else selectUnits([hit]);lastTap={t:now,type:hit.type};AU.play('click');hintOnce('u.'+hit.type);return}
  lastTap={t:0,type:''};
  if(hit&&hit.team===G.me&&hit.k==='b'){const hv=G.sel.filter(u=>u.type==='harv');if(hv.length&&hit.type==='refinery'){cmd({c:'toref',ids:ids(hv),bid:hit.id});mark(hit.x,hit.y,'#6dffa0');return}
@@ -58,7 +59,7 @@ function initInput(){
  addEventListener('keyup',e=>{keys[e.key]=false});
  const mmGo=e=>{if(!G)return;const r=mm.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*WW,y=(e.clientY-r.top)/r.height*WH;if(e.pointerType==='mouse'&&e.button===2&&G.sel.length){cmd({c:'mv',ids:ids(G.sel),x,y});mark(x,y,'#6dffa0');return}G.cam.x=x-vw/G.cam.z/2;G.cam.y=y-vh/G.cam.z/2;clampCam()};
  let mmDown=false;mm.addEventListener('pointerdown',e=>{e.preventDefault();mmDown=true;try{mm.setPointerCapture(e.pointerId)}catch(_){}mmGo(e)});mm.addEventListener('pointermove',e=>{if(mmDown)mmGo(e)});mm.addEventListener('pointerup',()=>mmDown=false);mm.addEventListener('pointercancel',()=>mmDown=false);
- $('tAll').onclick=()=>{if(G)selAll()};$('tStop').onclick=()=>{if(G){cmd({c:'stop',ids:ids(G.sel)});AU.play('click')}};$('tDes').onclick=()=>{if(G){G.sel=[];G.selB=null;closeCtx();G.amove=false;G.infoDirty=true;updHUD()}};
+ $('tUnl').onclick=()=>{if(G){const tr=G.sel.filter(u=>u.d.cap);if(tr.length){cmd({c:'unload',ids:ids(tr)});AU.play('click')}}};$('tAll').onclick=()=>{if(G)selAll()};$('tStop').onclick=()=>{if(G){cmd({c:'stop',ids:ids(G.sel)});AU.play('click')}};$('tDes').onclick=()=>{if(G){G.sel=[];G.selB=null;closeCtx();G.amove=false;G.infoDirty=true;updHUD()}};
  $('tAm').onclick=()=>{if(!G)return;G.amove=!G.amove;if(G.amove&&!G.sel.length)msg(t('amHint'));updHUD()};$('tBox').onclick=()=>{if(!G)return;G.boxMode=!G.boxMode;msg(t(G.boxMode?'boxOn':'boxOff'));updHUD()};
  $('pOk').onclick=()=>{if(!G)return;if(G.aimAbil){if(!G.aimPt){msg(t('abilAim'),'w');return}fireAbil();return}if(G.aimNuke){if(!G.aimPt){msg(t('nukeAim'),'w');return}fireNuke()}else tryPlace()};$('pNo').onclick=()=>{if(!G)return;if(G.aimAbil){G.aimAbil=0;$('place').classList.remove('show');return}if(G.aimNuke){G.aimNuke=null;$('place').classList.remove('show')}else endPlace()};
  document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));buildGrid();updHUD();hintOnce('tab.'+tab)});
