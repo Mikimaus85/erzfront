@@ -7,6 +7,7 @@ function saveS(){try{localStorage.setItem('erzfront.s2',JSON.stringify(S))}catch
 const LANGS={de:'Deutsch',en:'English',sr:'Српски'};
 const STR={
 de:{
+'h.vet':'Erfahrung & Kopfgeld','h.vet.1':'Einheiten sammeln im Kampf Erfahrung und bekommen bis zu 3 Sterne. Ein halb gefüllter Stern zeigt den Fortschritt.','h.vet.2':'Jeder Stern: mehr Schaden, mehr Lebenspunkte, weniger erlittener Schaden – und die Einheit heilt sich selbst, wenn sie 3 Sekunden nicht getroffen wird.','h.vet.3':'Für jeden ausgeschalteten Gegner gibt es Erz. Je stärker und erfahrener der Gegner, desto mehr (z. B. Panzer ca. 175, Soldat ca. 25).',
 'u.mlrs':'Raketenwerfer','u.mlrs.d':'Mehrfach-Raketenwerfer mit 6 GPS-gelenkten Raketen pro Salve. Reichweite 13 Felder, trifft präzise – braucht aber Aufklärung: das Ziel muss von eigenen Truppen oder Gebäuden gesehen werden.','u.cmlv':'Marschflugkörper-Werfer','u.cmlv.d':'Mobiler Werfer für Marschflugkörper mittlerer Reichweite (22 Felder). Der Flugkörper verfolgt sein Ziel bis zum Einschlag. Braucht Aufklärung.',
 'u.chinook':'Transporthubschrauber','u.chinook.d':'Tandemrotor-Hubschrauber: nimmt 1 Fahrzeug und 6 Soldaten mit. Truppen auswählen und auf den Hubschrauber tippen – er landet und lädt ein.','u.cargo':'Transportflugzeug','u.cargo.d':'Schweres Transportflugzeug: nimmt 3 Fahrzeuge und 12 Soldaten mit. Landet auf freiem Gelände zum Ein- und Ausladen.',
 'b.cmbat':'Marschflugkörper-Stellung','b.cmbat.d':'Feuert alle 32 Sekunden einen schweren Marschflugkörper auf bis zu 48 Felder Entfernung – zielgenau, aber nur auf Ziele, die deine Truppen sehen.',
@@ -83,6 +84,7 @@ understood:'Verstanden',
 intro1:'Die Welt hungert nach Seltenen Erden.',intro2:'Nationen rüsten auf.',intro3:'Zu Land. Zu Wasser. In der Luft.',intro4:'Und manche gehen bis zum Äußersten.'
 },
 en:{
+'h.vet':'Experience & bounty','h.vet.1':'Units gain experience in battle and earn up to 3 stars. A half-filled star shows the progress.','h.vet.2':'Each star: more damage, more hit points, less damage taken – and the unit heals itself when it has not been hit for 3 seconds.','h.vet.3':'Every enemy you take out pays ore. The stronger and more experienced the enemy, the more you get (e.g. tank about 175, soldier about 25).',
 'u.mlrs':'Rocket launcher','u.mlrs.d':'Multiple rocket launcher with 6 GPS-guided rockets per salvo. Range 13 tiles, very precise – but needs spotting: the target must be seen by your own troops or buildings.','u.cmlv':'Cruise missile launcher','u.cmlv.d':'Mobile launcher for medium-range cruise missiles (22 tiles). The missile tracks its target until impact. Needs spotting.',
 'u.chinook':'Transport helicopter','u.chinook.d':'Tandem-rotor helicopter: carries 1 vehicle and 6 soldiers. Select troops and tap the helicopter – it lands and loads them.','u.cargo':'Transport aircraft','u.cargo.d':'Heavy transport aircraft: carries 3 vehicles and 12 soldiers. Lands on open ground to load and unload.',
 'b.cmbat':'Cruise missile battery','b.cmbat.d':'Fires a heavy cruise missile every 32 seconds up to 48 tiles away – precise, but only at targets your troops can see.',
@@ -159,6 +161,7 @@ understood:'Got it',
 intro1:'The world hungers for rare earths.',intro2:'Nations arm themselves.',intro3:'On land. At sea. In the air.',intro4:'And some will go all the way.'
 },
 sr:{
+'h.vet':'Искуство и награда','h.vet.1':'Јединице у борби стичу искуство и добијају до 3 звездице. Полупуна звездица показује напредак.','h.vet.2':'Свака звездица: већа штета, више живота, мање примљене штете – и јединица се сама лечи кад 3 секунде није погођена.','h.vet.3':'За сваког уништеног непријатеља добијаш руду. Што је непријатељ јачи и искуснији, то више (нпр. тенк око 175, војник око 25).',
 'u.mlrs':'Ракетни бацач','u.mlrs.d':'Вишецевни бацач са 6 ГПС вођених ракета по плотуну. Домет 13 поља, веома прецизан – али му треба извиђање: циљ морају да виде твоје трупе или зграде.','u.cmlv':'Бацач крстарећих ракета','u.cmlv.d':'Покретни бацач крстарећих ракета средњег домета (22 поља). Ракета прати циљ до удара. Треба извиђање.',
 'u.chinook':'Транспортни хеликоптер','u.chinook.d':'Хеликоптер са два ротора: носи 1 возило и 6 војника. Изабери трупе и додирни хеликоптер – слеће и укрцава их.','u.cargo':'Транспортни авион','u.cargo.d':'Тешки транспортни авион: носи 3 возила и 12 војника. Слеће на слободан терен ради укрцавања и искрцавања.',
 'b.cmbat':'Положај крстарећих ракета','b.cmbat.d':'Сваке 32 секунде испаљује тешку крстарећу ракету до 48 поља далеко – прецизно, али само на циљеве које твоје трупе виде.',
