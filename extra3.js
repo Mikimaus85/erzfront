@@ -8,7 +8,7 @@ function resLock(tm,k){const T=G.teams[tm];if(!T)return'x';if(k==='hbomb'&&!T.re
 // ----- Teslaspule -----
 function teslaZap(s,tg,dmg){let ax=s.x,ay=s.y-28,cur=tg,d=dmg;const hit=new Set();
  for(let k=0;k<3&&cur;k++){hit.add(cur.id);const ty=cur.y-(cur.alt||0)*.25;fxEv('zp',ax,ay,cur.x,ty);dealDmg(cur,d,'zap',s);ax=cur.x;ay=ty;d*=.6;
-  let nb=null,nd=78;for(const v of G.units){if(v.dead||hit.has(v.id)||v.d.mv==='A'||v.d.cls==='sub'||!enemy(s.team,v.team))continue;const dd=hyp(v.x-ax,v.y-ay);if(dd<nd){nd=dd;nb=v}}cur=nb}}
+  let nb=null,nd=78;for(const v of G.units){if(v.dead||hit.has(v.id)||v.d.cls==='sub'||!enemy(s.team,v.team))continue;const dd=hyp(v.x-ax,v.y-ay);if(dd<nd){nd=dd;nb=v}}cur=nb}}
 function zapFx(x1,y1,x2,y2){G.bolts=G.bolts||[];G.bolts.push({x1,y1,x2,y2,life:.24});for(let i=0;i<6;i++)P({t:'spark',x:x2,y:y2,vx:(R()-.5)*120,vy:(R()-.5)*120,life:.35,max:.35,r:1.4,blue:1});P({t:'flash',x:x2,y:y2,life:.12,max:.12,r:12});if(onScreen(x2,y2,60))AU.play('zap',x2,y2)}
 function drawBolts(c){if(!G.bolts||!G.bolts.length)return;const dt=G.frameDt||.016;c.save();c.globalCompositeOperation='lighter';c.lineJoin='round';
  for(const b of G.bolts){b.life-=dt;if(b.life<=0)continue;const n=9,dx=b.x2-b.x1,dy=b.y2-b.y1,L=hyp(dx,dy)||1,nx=-dy/L,ny=dx/L,pts=[];for(let i=0;i<=n;i++){const k=i/n,o=(i===0||i===n)?0:(R()-.5)*Math.min(22,L*.18);pts.push([b.x1+dx*k+nx*o,b.y1+dy*k+ny*o])}
@@ -117,7 +117,7 @@ function neutTick(dt){if(!G.nz||(G.net&&!G.net.host))return;const Z=G.nz;Z.acc+=
   if(c.owner>=0&&c.prog>=1)G.teams[c.owner].cr+=4*c.alive/Math.max(1,c.n0)*st}
  if(G.rebT<0)return;const RT=G.rebT,reb=G.units.filter(u=>u.team===RT&&!u.dead),cap={easy:7,normal:11,hard:15}[G.diff]||11;
  Z.camps=Z.camps.filter(k=>{const b=ents.get(k.id);return b&&!b.dead});
- for(const k of Z.camps){const b=ents.get(k.id);k.t-=st;if(k.t>0||G.time<Z.first)continue;k.t=({easy:125,normal:95,hard:72}[G.diff]||95)*(.8+R()*.4);if(reb.length>=cap)continue;
+ for(const k of Z.camps){const b=ents.get(k.id);k.t-=st;if(k.t>0||G.time<Math.max(Z.first,peaceT()))continue;k.t=({easy:125,normal:95,hard:72}[G.diff]||95)*(.8+R()*.4);if(reb.length>=cap)continue;
   const tg=rebTarget(b.x,b.y,38);if(!tg)continue;const n=Math.min(6,2+Math.floor(G.time/260)),pool=G.time<400?['rifle','rifle','gren']:G.time<800?['rifle','gren','rocket','scout','rifle']:['rifle','gren','rocket','scout','scout','tank'];
   for(let i=0;i<n;i++){const ty=pool[(R()*pool.length)|0],f=freeTile(b.tx+(i%3),b.ty+2+((i/3)|0),'L',true),u=mkUnit(ty,RT,(f.x+.5)*TILE,(f.y+.5)*TILE);u.camp=b.id;orderMove(u,tg.x+(R()-.5)*70,tg.y+(R()-.5)*70,'amove')}
   if(tg.city)notify(-1,'rebCity',{cls:'w',args:[CITY_NAMES[tg.city.ni]],cool:50});else if(tg.team>=0)notify(tg.team,'rebRaid',{cls:'w',voice:'v.attacked',cool:45})}

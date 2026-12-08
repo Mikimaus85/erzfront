@@ -5,7 +5,7 @@ function buildOpts(setup,humans){const O=setup,seed=(Math.random()*1e9)|0;let sl
  if(O.mode!=='survival')for(const p of O.opp)slots.push({nation:p.n,ai:true});
  if(O.mode!=='survival'&&slots.length<2)slots.push({nation:'rus',ai:true});
  slots.forEach((s,i)=>s.grp=O.mode==='survival'?0:O.teams==='coop'?(s.ai?1:0):(O.teams==='team'&&slots.length>2?i%2:i));
- return{seed,mode:O.mode,climate:O.climate,size:O.size,diff:O.diff,money:O.money,neut:O.neutral||'all',slots,setup:JSON.parse(JSON.stringify(O))}}
+ return{seed,mode:O.mode,climate:O.climate,size:O.size,diff:O.diff,money:O.money,neut:O.neutral||'all',peace:O.peace||'auto',slots,setup:JSON.parse(JSON.stringify(O))}}
 function startGame(o,me,restoring){const D=DIFF[o.diff];PMAX=S.gfx==='low'?300:S.gfx==='ultra'?1100:700;
  G={fly:[],pings:[],cgrp:{},pingMode:0,aimAbil:0,opts:o,mode:o.mode,diff:o.diff,D,time:0,over:false,paused:false,me,teams:[],units:[],blds:[],projs:[],parts:[],marks:[],later:[],nukes:[],ev:[],sel:[],selB:null,place:null,amove:false,boxMode:false,aimNuke:null,cam:{x:0,y:0,z:1},shake:0,flash:0,alerts:{},fogT:0,aiT:2,oreT:2,endT:3,infoDirty:true,lastObj:'',ping:null,cps:null,score:{},surv:{dur:600,wave:0,next:60},oreDirty:new Set(),unl:new Set(),newU:new Set(),combatT:-99,net:null};
  idc=0;ents=new Map();const W=genWorld({seed:o.seed,size:o.size,climate:o.climate,mode:o.mode,n:o.slots.length});pfAlloc();G.spawns=W.spawns;G.seaSpawns=W.seaSpawns;
