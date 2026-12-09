@@ -1,6 +1,6 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,VERSION='3.6.0';
+const TILE=32,STEP=1/60,VERSION='3.8.0';
 const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];
 const CIVCOL={m:'#d9d1bf',d:'#7e7564',l:'#f6f1e4'},REBCOL={m:'#6b5e4c',d:'#2a241c',l:'#b9a98d'};
 
@@ -44,6 +44,10 @@ const UT={
  boat:{cls:'ship',mv:'S',hp:320,spd:85,sight:8,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',cost:500,time:8,src:'shipyard',r:12,bl:10,tier:1},
  destroyer:{cls:'ship',mv:'S',hp:950,spd:60,sight:9,detect:6,ws:[{wp:'naval',dmg:45,rof:1.4,rng:7.5,tg:'gsa',bl:14},{wp:'depth',dmg:60,rof:2,rng:4,tg:'u',bl:0}],cost:1600,time:18,src:'shipyard',r:16,tier:2},
  sub:{cls:'sub',mv:'S',stealth:1,detect:4,hp:520,spd:54,sight:7,wp:'torp',dmg:130,rof:3,rng:6.5,tg:'su',cost:1300,time:16,src:'shipyard',r:13,bl:12,tier:2},
+ para:{cls:'inf',mv:'L',hp:140,spd:44,sight:7,ws:[{wp:'mg',dmg:14,rof:.6,rng:5,tg:'gs',bl:8},{wp:'rocket',dmg:34,rof:3,rng:5.5,tg:'gsa',bl:8}],cost:350,time:7,src:'barracks',r:5,req:'airfield',tier:2,chute:1},
+ ssbn:{cls:'sub',mv:'S',stealth:1,detect:4,hp:950,spd:48,sight:7,wp:'torp',dmg:110,rof:3.5,rng:6,tg:'su',cost:3000,time:28,src:'shipyard',r:16,bl:14,tier:3,needRes:'nuke',tnuke:1},
+ lcu:{cls:'ship',mv:'S',hp:650,spd:72,sight:7,cap:{v:2,i:8},cost:900,time:10,src:'shipyard',r:16,tier:1},
+ lhd:{cls:'ship',mv:'S',hp:1700,spd:62,sight:9,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',bl:10,cap:{v:4,i:16},cost:2200,time:20,src:'shipyard',r:24,tier:2},
  ewv:{cls:'light',mv:'L',hp:420,spd:56,sight:9,ew:{r:7,l:2},cost:1300,time:13,src:'factory',r:12,tier:2},
  ewd:{cls:'air',mv:'A',hover:1,alt:28,hp:140,spd:150,sight:10,ew:{r:5,l:1},cost:700,time:8,src:'airfield',r:9,tier:2},
  mlrs:{cls:'light',mv:'L',lr:1,hp:380,spd:58,sight:7,ws:[{wp:'gmlrs',dmg:46,rof:8,rng:13,splash:22,salvo:6,tg:'gs',bl:6}],cost:1500,time:15,src:'factory',r:12,tier:2},
@@ -83,7 +87,7 @@ const BT={
 const PROD_SRC={i:'barracks',v:'factory',a:'airfield',s:'shipyard'};
 for(const k in UT){const d=UT[k];d.type=k;d.u=1;if(d.wp)d.ws=[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,min:d.min,splash:d.splash,bl:d.bl||10,twin:d.twin}];d.ws=d.ws||[];d.q=Object.keys(PROD_SRC).find(q=>PROD_SRC[q]===d.src);d.cat=d.cls==='inf'?'inf':d.mv==='A'?'air':d.mv==='S'?'sea':'veh'}
 for(const k in BT){const d=BT[k];d.type=k;d.ws=d.wp?[{wp:d.wp,dmg:d.dmg,rof:d.rof,rng:d.rng,tg:d.tg,bl:d.bl||10,splash:d.splash}]:[]}
-const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','flakt','sam','patriot','tesla','airfield','tech','cmbat','silo','abm'],i:['rifle','gren','rocket','sniper'],v:['harv','scout','tank','aa','arty','ewv','mlrs','heavy','cmlv','robot'],a:['drone','ewd','heli','chinook','fighter','bomber','cargo','ucav','kami'],s:['boat','destroyer','sub','cruiser']};
+const TABS={b:['power','refinery','barracks','factory','shipyard','radar','turret','mg','flakt','sam','patriot','tesla','airfield','tech','cmbat','silo','abm'],i:['rifle','gren','rocket','sniper','para'],v:['harv','scout','tank','aa','arty','ewv','mlrs','heavy','cmlv','robot'],a:['drone','ewd','heli','chinook','fighter','bomber','cargo','ucav','kami'],s:['boat','lcu','destroyer','sub','lhd','cruiser','ssbn']};
 
 // Waffen: p = Projektiltyp, m = Schadensfaktor je Zielklasse
 const WP={
@@ -110,7 +114,7 @@ const RES={weapons:{cost:1500,time:40},armor:{cost:1500,time:40},training:{cost:
 const RES_IDS=['weapons','armor','training','mining','nuke','hbomb','auto','ewar','sat'];
 const RANK_HP=[1,1.1,1.25,1.4],RANK_DMG=[1,1.15,1.3,1.5],RANK_XP=[0,1,3,6];
 const NUKE_T=300,NUKE_R=6.5;
-const DIFF={easy:{inc:.75,bld:.75,first:420,cd:170,wave:5,surv:.6},normal:{inc:1,bld:1,first:290,cd:130,wave:6,surv:.85},hard:{inc:1.4,bld:1.35,first:180,cd:95,wave:8,surv:1.15}};
+const DIFF={easy:{inc:.675,bld:.675,first:460,cd:187,wave:5,surv:.54},normal:{inc:.9,bld:.9,first:320,cd:143,wave:6,surv:.765},hard:{inc:1.26,bld:1.215,first:200,cd:105,wave:8,surv:1.035}};
 const SIZES={s:64,m:88,l:112};
 const CLIMATES=['world','arctic','temperate','desert','tropic','islands'];
 const MODES=['skirmish','domination','survival'];

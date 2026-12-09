@@ -12,7 +12,7 @@ const tacLR=u=>u.d.lr||u.type==='arty'||u.type==='sniper';
 
 // Spieler-Befehle haben Vorrang
 {const _ex=execCmd;execCmd=function(tm,o){if(o&&o.c==='tac'){if(G.teams[tm])G.teams[tm].tac=!!o.on;return}
- if(o&&o.ids)for(const i of o.ids){const u=ents.get(i);if(u&&u.team===tm){u.manT=G.time;u.post=null;u.ret=0;u.tacT=0}}return _ex(tm,o)}}
+ if(o&&o.ids)for(const i of o.ids){const u=ents.get(i);if(u&&u.team===tm){u.manT=G.time;u.post=null;u.ret=0;u.tacT=0;if(u.tmode&&o.c!=='unload'&&o.c!=='board'&&o.c!=='tac'){u.tmode=null;u.landed=false;u.tland=null}}}return _ex(tm,o)}}
 
 function tacEnemyNear(u,r){let best=null,bd=r;for(const v of G.units){if(v.dead||!enemy(u.team,v.team)||v.team===G.civT)continue;if(v.d.cls==='sub'&&!(v.det&grpBit(u.team)))continue;const d=hyp(v.x-u.x,v.y-u.y);if(d<bd){bd=d;best=v}}return best}
 function tacCanHit(u,v){return u.d.ws.some(w=>canHit(u.team,w.tg,v))}

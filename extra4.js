@@ -19,14 +19,14 @@ function canBoard(u){return u.d.mv==='L'&&u.type!=='harv'&&!u.d.cap}
 function landSpot(x,y){const f=freeTile(Math.floor(x/TILE),Math.floor(y/TILE),'L',false);return{x:(f.x+.5)*TILE,y:(f.y+.5)*TILE}}
 function embark(tr,u){tr.cargo=tr.cargo||[];tr.cargo.push({type:u.type,hp:u.hp,mhp:u.mhp,rank:u.rank,xp:u.xp,kills:u.kills||0,ammo:u.ammo});u.dead=true;u.board=0;ents.delete(u.id);G.dirtyU=true;
  if(G.sel.includes(u)){G.sel=G.sel.filter(x=>x!==u);G.infoDirty=true}if(onScreen(tr.x,tr.y,40))AU.play('click',tr.x,tr.y)}
-function dropOne(tr){const e=tr.cargo.shift();if(!e)return;const f=freeTile(Math.floor(tr.x/TILE),Math.floor(tr.y/TILE)+1,'L',true),u=mkUnit(e.type,tr.team,(f.x+.5)*TILE,(f.y+.5)*TILE);
+function dropOne(tr){const e=tr.cargo.shift();if(!e)return;const bp=tr.tland||{x:tr.x,y:tr.y+TILE},f=freeTile(Math.floor(bp.x/TILE),Math.floor(bp.y/TILE),'L',true),u=mkUnit(e.type,tr.team,(f.x+.5)*TILE,(f.y+.5)*TILE);
  u.mhp=e.mhp;u.hp=Math.min(e.hp,e.mhp);u.rank=e.rank;u.xp=e.xp;u.kills=e.kills;if(e.ammo!==undefined)u.ammo=e.ammo;u.a=u.ta=tr.a;u.gx=u.x;u.gy=u.y;
  if(!tr.cargo.length)notify(tr.team,'unloaded',{cls:'g',cool:3})}
 function updBoard(u,dt){if(u.order!=='board'){u.board=0;return false}const tr=ents.get(u.board);if(!tr||tr.dead||tr.team!==u.team){u.board=0;u.order='idle';return false}
- if(tr.landed&&hyp(u.x-tr.x,u.y-tr.y)<tr.d.r+TILE*1.25){if(fits(tr,u))embark(tr,u);else{u.board=0;u.order='idle';notify(u.team,'transFull',{cls:'w',cool:4})}return true}
- const lx=tr.tl?tr.tl.x:tr.x,ly=tr.tl?tr.tl.y:tr.y;if(hyp(u.x-lx,u.y-ly)<TILE*1.4){u.moving=false;return true}
+ if(tr.landed&&(tr.tland?hyp(u.x-tr.tland.x,u.y-tr.tland.y)<TILE*1.6:hyp(u.x-tr.x,u.y-tr.y)<tr.d.r+TILE*1.25)){if(fits(tr,u))embark(tr,u);else{u.board=0;u.order='idle';notify(u.team,'transFull',{cls:'w',cool:4})}return true}
+ const lp=tr.tland||tr.tl||tr,lx=lp.x,ly=lp.y;if(hyp(u.x-lx,u.y-ly)<TILE*1.4){u.moving=false;return true}
  if(!u.path||G.time-(u.bpt||0)>2.5){u.bpt=G.time;pathTo(u,lx,ly)}if(u.path)moveAlong(u,dt);else u.moving=false;return true}
-function updTrans(u,dt){const d=u.d;u.cargo=u.cargo||[];u.anim+=dt;
+function updTrans(u,dt){const d=u.d;u.cargo=u.cargo||[];u.anim+=dt;if(d.mv==='S')return updShipTrans(u,dt);if(u.tmode==='drop')return updDrop(u,dt);
  if((u.order==='move'||u.order==='amove')&&u.dest&&u.tmode){u.tmode=null;u.landed=false}
  if(u.tmode){const tl=u.tl,dd=hyp(tl.x-u.x,tl.y-u.y);
   if(dd>4&&!u.landed){const want=Math.atan2(tl.y-u.y,tl.x-u.x);u.a+=clamp(angD(u.a,want),-3*dt,3*dt);const st=Math.min(d.spd*dt*(dd<70?.55:1),dd);u.x+=Math.cos(want)*st;u.y+=Math.sin(want)*st;u.moving=true;u.alt=Math.min(d.alt,(u.alt||0)+dt*25)}
@@ -38,12 +38,12 @@ function updTrans(u,dt){const d=u.d;u.cargo=u.cargo||[];u.anim+=dt;
  else{const ox=u.gx===undefined?u.x:u.gx,oy=u.gy===undefined?u.y:u.gy;gx=ox+Math.cos(G.time*.85+u.id)*120;gy=oy+Math.sin(G.time*.85+u.id)*120}
  const want=Math.atan2(gy-u.y,gx-u.x);u.a+=clamp(angD(u.a,want),-1.9*dt,1.9*dt);u.x=clamp(u.x+Math.cos(u.a)*d.spd*dt,-50,WW+50);u.y=clamp(u.y+Math.sin(u.a)*d.spd*dt,-50,WH+50);u.moving=true;return true}
 function transCmd(tm,o){const own=(o.ids||[]).map(i=>ents.get(i)).filter(u=>u&&!u.dead&&u.team===tm&&u.k==='u');
- if(o.c==='board'){const tr=ents.get(o.tid);if(!tr||tr.dead||tr.team!==tm||!tr.d.cap)return;const us=own.filter(canBoard);if(!us.length)return;
+ if(o.c==='board'){const tr=ents.get(o.tid);if(!tr||tr.dead||tr.team!==tm||!tr.d.cap)return;const us=own.filter(canBoard);if(!us.length)return;if(tr.d.mv==='S'){shipBoard(tr,us);return}
   for(const u of us){u.board=tr.id;u.order='board';u.tgt=0;u.path=null;u.dest=null;u.aggr=false}
   if(!tr.tmode){let s=landSpot(tr.x,tr.y);if(hyp(s.x-tr.x,s.y-tr.y)>5*TILE){let cx=0,cy=0;for(const u of us){cx+=u.x;cy+=u.y}s=landSpot(cx/us.length,cy/us.length)}tr.tmode='land';tr.tl=s;tr.order='idle';tr.dest=null}return}
- if(o.c==='unload'){for(const tr of own){if(!tr.d.cap||!cargoN(tr))continue;tr.tl=tr.landed&&tr.tl?tr.tl:landSpot(tr.x,tr.y);tr.tmode='unload';tr.ut=.5;tr.order='idle';tr.dest=null}}}
+ if(o.c==='unload'){for(const tr of own){if(!tr.d.cap||!cargoN(tr))continue;if(tr.d.mv==='S'){shipUnload(tr);continue}if(!tr.landed&&tr.tmode!=='land'&&canAirdrop(tr)){tr.tmode='drop';tr.ut=.3;tr.gx=tr.x;tr.gy=tr.y;tr.order='idle';tr.dest=null;notify(tm,'paraDrop',{cls:'g',cool:3});continue}tr.tl=tr.landed&&tr.tl?tr.tl:landSpot(tr.x,tr.y);tr.tmode='unload';tr.ut=.5;tr.order='idle';tr.dest=null}}}
 {const _ex=execCmd;execCmd=function(tm,o){if(o&&(o.c==='board'||o.c==='unload')){transCmd(tm,o);return}return _ex(tm,o)}}
-{const _k=kill;kill=function(e,src){if(!e||e.dead)return;const cg=e.k==='u'&&e.cargo&&e.cargo.length?e.cargo.slice():null,low=(e.alt||0)<6;_k(e,src);
+{const _k=kill;kill=function(e,src){if(!e||e.dead)return;const cg=e.k==='u'&&e.cargo&&e.cargo.length?e.cargo.slice():null,low=e.d&&e.d.mv==='S'?!!e.landed:(e.alt||0)<6;_k(e,src);
  if(cg&&G&&!(G.net&&!G.net.host)){if(low){e.cargo=cg;while(e.cargo.length)dropOne(e)}else notify(e.team,'cargoLost',{cls:'w',args:[cg.length],cool:3})}}}
 
 // ----- Mehrfach-Gebäude: Bonus-Meldung -----
