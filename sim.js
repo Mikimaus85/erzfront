@@ -117,7 +117,7 @@ function kill(e,src){if(e.dead)return;e.dead=true;e.hp=0;ents.delete(e.id);const
 
 // ===== Effekte (lokal + Netzwerk-Ereignisse) =====
 function P(o){if(G.parts.length<PMAX)G.parts.push(o)}
-function onScreen(x,y,m){const z=G.cam.z;return x>G.cam.x-m&&y>G.cam.y-m&&x<G.cam.x+vw/z+m&&y<G.cam.y+vh/z+m}
+function onScreen(x,y,m){const V=viewR();return x>V.x0-m&&y>V.y0-m&&x<V.x1+m&&y<V.y1+m}
 function fxEv(k,a,b,c,d){if(G.net&&G.net.host)G.ev.push([k,Math.round(a),Math.round(b),c===undefined?0:(typeof c==='number'?Math.round(c*100)/100:c),d===undefined?0:Math.round(d)]);fx(k,a,b,c,d)}
 function fx(k,a,b,c,d){switch(k){
  case'x':explode(a,b,c);break;

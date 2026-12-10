@@ -36,7 +36,7 @@ function netHostTick(dt){netAcc+=dt;if(netAcc<.12)return;netAcc=0;const ev=G.ev;
 function netNotify(team,key,o){for(const p of G_LOBBY.peers)if(team===-1||p.team===team){p.nt=p.nt||[];p.nt.push([key,o.args||[],o.cls||'',o.voice||'',o.cool||0])}}
 // --- Gast ---
 async function guestJoin(code){const o=await dec(code),pc=new RTCPeerConnection(ICE);G_GUEST={pc,dc:null,last:0};
- pc.ondatachannel=e=>{const dc=e.channel;G_GUEST.dc=dc;dc.onopen=()=>{send(dc,{t:'hi',nation:SETUP.nation});renderMpJoin('wait')};dc.onmessage=ev=>guestMsg(JSON.parse(ev.data));dc.onclose=()=>guestLost()};
+ pc.ondatachannel=e=>{const dc=e.channel;G_GUEST.dc=dc;dc.onopen=()=>{send(dc,{t:'hi',nation:SETUP.nation,v:VERSION});renderMpJoin('wait')};dc.onmessage=ev=>guestMsg(JSON.parse(ev.data));dc.onclose=()=>guestLost()};
  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))guestLost()};
  await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await waitIce(pc);return enc({sdp:pc.localDescription.sdp})}
 function guestLost(){if(!G_GUEST||G_GUEST.lost)return;if(G&&!G.over&&G_GUEST.room){if(G_GUEST.rec)return;G_GUEST.rec=true;msg(t('reconnecting'),'w');guestReconnect(Date.now());return}G_GUEST.lost=true;if(G&&!G.over){msgMenu(t('hostLost'));toMenu()}else if(!G)renderRoomJoin('lost')}
@@ -113,7 +113,7 @@ function hostOpenRoom(){return new Promise((res,rej)=>{if(typeof Peer==='undefin
 function guestRoom(code){return new Promise((res,rej)=>{if(typeof Peer==='undefined')return rej(new Error('nopeer'));const pr=new Peer(PJ_OPT);G_GUEST={pj:pr,dc:null,room:code};let done=false;
  pr.on('error',e=>{if(!done){done=true;rej(e)}});
  pr.on('open',()=>{const conn=pr.connect('erzfront-'+code,{serialization:'raw',reliable:true});G_GUEST.dc=wrapConn(conn);G_GUEST.conn=conn;
-  conn.on('open',()=>{done=true;send(G_GUEST.dc,{t:'hi',nation:SETUP.nation});res()});conn.on('data',d=>{try{guestMsg(typeof d==='string'?JSON.parse(d):d)}catch(e){}});conn.on('close',()=>{if(G_GUEST&&G_GUEST.conn===conn)guestLost()});
+  conn.on('open',()=>{done=true;send(G_GUEST.dc,{t:'hi',nation:SETUP.nation,v:VERSION});res()});conn.on('data',d=>{try{guestMsg(typeof d==='string'?JSON.parse(d):d)}catch(e){}});conn.on('close',()=>{if(G_GUEST&&G_GUEST.conn===conn)guestLost()});
   setTimeout(()=>{if(!done){done=true;rej({type:'timeout'})}},20000)})})}
 function renderMp(){$('mpBox').innerHTML=`<h2><button class="back" id="mpBack">‹</button>${esc(t('multi'))}</h2><div class="desc">${esc(t('mp.d2'))}</div><button class="big" id="mpHost">${esc(t('mpHost'))}</button><button class="ghost" id="mpJoin">${esc(t('mpJoin'))}</button><div class="note">${esc(t('mp.note2'))}</div><button class="ghost" id="mpManual" style="font-size:12px;min-height:38px">${esc(t('manual'))}</button>`;
  $('mpBack').onclick=()=>{netClose();show('menu')};$('mpHost').onclick=()=>{netClose();renderRoomHost()};$('mpJoin').onclick=()=>{netClose();renderRoomJoin('enter')};$('mpManual').onclick=()=>{netClose();renderMpOld()};show('mp')}

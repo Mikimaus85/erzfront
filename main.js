@@ -71,7 +71,7 @@ function boot(){cv=$('cv');ctx=cv.getContext('2d');view=$('view');mm=$('mm');mmc
  const join=location.hash.match(/join=([A-Za-z0-9_\-]+)/),room=location.hash.match(/room=(\d{4})/);let seen=false;try{seen=!!localStorage.getItem('erzfront.intro')}catch(e){}
  const after=()=>{if(room)renderRoomJoin('enter',room[1]);else if(join){SETUP.nation=SETUP.nation||'deu';renderMpJoin('paste',join[1])}else show('menu')};
  if(!seen&&!join&&!room){show(null);$('intro').classList.add('show');$('skip').textContent=t('tapStart');const gate=()=>{$('intro').removeEventListener('pointerdown',gate);$('skip').textContent=t('skip');INTRO.start(after)};$('intro').addEventListener('pointerdown',gate);drawGate()}else after();
- if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}}
+ setupSW()}
 function drawGate(){const c=$('introCv'),d=Math.min(devicePixelRatio||1,2);c.width=innerWidth*d;c.height=innerHeight*d;const x=c.getContext('2d');x.fillStyle='#05090e';x.fillRect(0,0,c.width,c.height);x.fillStyle='#cfe9ff';x.font=`900 ${Math.min(60,innerWidth/7)*d}px -apple-system,sans-serif`;x.textAlign='center';x.fillText('ERZFRONT',c.width/2,c.height*.45);x.fillStyle='#c084ff';x.font=`700 ${16*d}px -apple-system,sans-serif`;x.fillText(t('tapStart'),c.width/2,c.height*.45+50*d)}
 window.__erz={get G(){return G},S,SETUP,launch,step(n){for(let i=0;i<n;i++)if(G&&!G.over)update(STEP)},startGame,buildOpts,saveGame,listSaves,loadSave,hostInvite,hostAccept,guestJoin,launchFromSetup,hostOpenRoom,guestRoom,G_LOBBY:()=>G_LOBBY};
 boot();

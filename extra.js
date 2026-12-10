@@ -54,7 +54,7 @@ function climateAt(){if(!G)return'none';const o=G.opts.climate;if(o==='arctic')r
 function wxIntensity(kind){if(kind==='snow')return .55+.35*Math.sin(G.time/40);const p=Math.sin(G.time/55+1.3);return kind==='sand'?Math.max(0,p-.35)*1.6:Math.max(0,p-.1)*1.1}
 function dayDark(){if(!S.weather)return 0;const l=.5+.5*Math.cos(G.time/480*PI*2);return clamp((.42-l)*1.3,0,.5)}
 function drawNight(c){const d=dayDark();if(d<=0)return;c.save();c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=`rgba(8,14,40,${d})`;c.fillRect(0,0,vw,vh);c.restore();
- const z=G.cam.z,k=DPR*z;c.save();c.setTransform(k,0,0,k,-G.cam.x*k,-G.cam.y*k);c.globalCompositeOperation='lighter';
+ c.save();worldXf(c,0,0);c.globalCompositeOperation='lighter';
  for(const b of G.blds){if(!allyOfMe(b.team)&&!(b.seen&grpBit(G.me)))continue;if(!onScreen(b.x,b.y,80)||b.build<1)continue;c.globalAlpha=d*.55;const r=Math.max(b.w,b.h)*TILE*.7;c.drawImage(SPR.fire,b.x-r,b.y-r,r*2,r*2)}
  for(const p of G.parts){if(p.t!=='fire'&&p.t!=='flash')continue;if(!onScreen(p.x,p.y,80))continue;c.globalAlpha=(p.life/p.max)*d*1.6;const r=p.r*2.2;c.drawImage(SPR.fire,p.x-r,p.y-r,r*2,r*2)}
  for(const u of G.units){if(u.flash>0&&onScreen(u.x,u.y,30)&&isVis(u)){c.globalAlpha=d*1.4;c.drawImage(SPR.fire,u.x-24,u.y-24,48,48)}}c.restore()}

@@ -1,0 +1,15 @@
+'use strict';
+// ===== v3.8.1: Versionsprüfung im Mehrspieler + zuverlässige Updates =====
+// Host und Gast müssen dieselbe Version haben, sonst passen Einheiten-/Gebäudelisten nicht zusammen.
+async function forceUpdate(){try{if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}if(window.caches){const ks=await caches.keys();for(const k of ks)await caches.delete(k)}}catch(e){}
+ location.replace(location.pathname+'?v='+Date.now())}
+function showVerBox(hostV){const box=$('mpBox');if(!box)return;show('mp');box.innerHTML=`<h2>${esc(t('verTitle'))}</h2><p style="line-height:1.45">${esc(t('verMismatch',hostV||'?',VERSION))}</p><p style="line-height:1.45;color:#9fb6c8">${esc(t('verHow'))}</p><div class="row" style="margin-top:12px;gap:8px"><button class="ib on" id="verUpd">${esc(t('updNow'))}</button><button class="ib" id="verBack">${esc(t('mainMenu'))}</button></div>`;
+ $('verUpd').onclick=forceUpdate;$('verBack').onclick=()=>{try{if(G_GUEST&&G_GUEST.conn)G_GUEST.conn.close()}catch(e){}show('menu')}}
+{const _hm=hostMsg;hostMsg=function(peer,m){if(m&&m.t==='hi'&&m.v!==VERSION){peer.badVer=1;try{send(peer.dc,{t:'ver',v:VERSION})}catch(e){}msgMenu(t('verPeer',m.v||t('verOld'),VERSION));setTimeout(()=>{try{peer.conn.close()}catch(e){}},900);return}if(peer.badVer)return;return _hm(peer,m)}}
+{const _gm=guestMsg;guestMsg=function(m){if(m&&m.t==='ver'){if(G_GUEST)G_GUEST.lost=true;showVerBox(m.v);return}if(m&&m.t==='lobby'&&m.s&&m.s.v!==VERSION){if(G_GUEST)G_GUEST.lost=true;showVerBox(m.s.v||t('verOld'));try{G_GUEST.conn.close()}catch(e){}return}return _gm(m)}}
+{const _lb=lobbyBroadcast;lobbyBroadcast=function(){if(G||!G_LOBBY.peers.length)return;const _nb=netBroadcast;netBroadcast=function(o){if(o&&o.t==='lobby'&&o.s)o.s.v=VERSION;return _nb(o)};try{_lb()}finally{netBroadcast=_nb}}}
+// Service Worker: regelmäßig nach Updates suchen, neue Version automatisch übernehmen
+function setupSW(){if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>{try{reg.update()}catch(e){}};chk();setInterval(chk,15*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;if(!G||G.over){reloaded=true;location.reload()}else{G.updPending=1;msg(t('updReady'),'g')}})}
+{const _rs=renderSettings;renderSettings=function(back){_rs(back);const box=$('setBox');if(!box||box.querySelector('#updBtn'))return;const d=document.createElement('div');d.className='opt';d.innerHTML=`<label>${esc(t('verL'))}: ${esc(VERSION)}</label><button class="ib" id="updBtn" style="margin-top:4px">${esc(t('updNow'))}</button><div class="note">${esc(t('updDesc'))}</div>`;box.appendChild(d);$('updBtn').onclick=forceUpdate}}

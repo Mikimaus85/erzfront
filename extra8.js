@@ -25,7 +25,7 @@ function updDrop(u,dt){const d=u.d;u.landed=false;u.alt=Math.min(d.alt,(u.alt||0
  if(!u.cargo.length){u.tmode=null;notify(u.team,'unloaded',{cls:'g',cool:3});return true}
  const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),i=ty*MW+tx;if(!inb(tx,ty)||!passL[i]||!reachL[i]){if(!d.plane){u.tl=landSpot(u.x,u.y);u.tmode='unload'}return true}
  const e=u.cargo.shift(),f=freeTile(tx,ty,'L',true),lx=(f.x+.5)*TILE+(R()-.5)*10,ly=(f.y+.5)*TILE+(R()-.5)*10,team=u.team;
- fxEv('pd',u.x,u.y-(u.alt||0)*.25,lx,ly);later(2.5,()=>{if(!G||G.over)return;const nu=mkUnit(e.type,team,lx,ly);nu.mhp=e.mhp;nu.hp=Math.min(e.hp,e.mhp);nu.rank=e.rank;nu.xp=e.xp;nu.kills=e.kills;if(e.ammo!==undefined)nu.ammo=e.ammo;nu.gx=lx;nu.gy=ly;nu.manT=G.time-5});return true}
+ fxEv('pd',u.x,u.y-altY(u),lx,ly);later(2.5,()=>{if(!G||G.over)return;const nu=mkUnit(e.type,team,lx,ly);nu.mhp=e.mhp;nu.hp=Math.min(e.hp,e.mhp);nu.rank=e.rank;nu.xp=e.xp;nu.kills=e.kills;if(e.ammo!==undefined)nu.ammo=e.ammo;nu.gx=lx;nu.gy=ly;nu.manT=G.time-5});return true}
 function chuteFx(x0,y0,x1,y1){G.chutes=G.chutes||[];G.chutes.push({x0,y0,x1,y1,t:0})}
 function drawChutes(c){if(!G.chutes||!G.chutes.length)return;const dt=G.frameDt||.016;for(const p of G.chutes){p.t+=dt;const k=Math.min(1,p.t/2.5),x=lerp(p.x0,p.x1,k)+Math.sin(p.t*2.5)*4,h=(1-k)*70,y=lerp(p.y0,p.y1,k)-h;if(!onScreen(x,y,40))continue;
  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(p.x1,p.y1+2,5+h*.05,2,0,0,7);c.fill();

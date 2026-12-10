@@ -1,7 +1,7 @@
 'use strict';
 // ===== Touch / Maus / Tastatur =====
 const ptrs=new Map();let gest=null,lpT=null,vRect={left:0,top:0},lastTap={t:0,type:''};
-function s2w(sx,sy){return{x:G.cam.x+sx/G.cam.z,y:G.cam.y+sy/G.cam.z}}
+function s2w(sx,sy){const w=s2wF(sx,sy);if(R3D){const z=G.cam.z,cy=G.cam.y+vh/z/2;for(let i=0;i<2;i++){const h=Math.max(0,r3H(w.x,w.y));w.y=cy+(sy-vh/2+h*z*R3C)/(z*R3K)}}return w}
 function selectUnits(list){G.sel=list.filter(u=>u.team===G.me&&!u.dead);G.selB=null;closeCtx();G.infoDirty=true}
 function pick(wx,wy,tol){let best=null,bd=1e9;for(const u of G.units){if(!isVis(u))continue;const ay=(u.alt||0)*.25,d=hyp(u.x-wx,u.y-ay-wy)-(u.d.cls==='inf'?7:u.d.r);if(d<tol&&d<bd){bd=d;best=u}}if(best)return best;const me=grpBit(G.me);
  for(const b of G.blds){if(!allyOfMe(b.team)&&!(b.seen&me))continue;if(wx>=b.tx*TILE-tol/2&&wx<=(b.tx+b.w)*TILE+tol/2&&wy>=b.ty*TILE-tol/2-12&&wy<=(b.ty+b.h)*TILE+tol/2)return b}return null}
@@ -33,25 +33,25 @@ function tryPlace(){const p=G.place;if(!p)return;p.ok=canPlace(G.me,p.type,p.tx,
 function endPlace(){G.place=null;$('place').classList.remove('show')}
 function fireNuke(){if(!G.aimNuke||!G.aimPt)return;cmd({c:'nuke',bid:G.aimNuke,x:G.aimPt.x,y:G.aimPt.y});G.aimNuke=null;G.aimPt=null;$('place').classList.remove('show')}
 function lp(e){return{x:e.clientX-vRect.left,y:e.clientY-vRect.top}}
-function zMin(){return Math.max(.36,Math.min(vw/WW,vh/WH))}
-function clampCam(){const c=G.cam,w=vw/c.z,h=vh/c.z,m=60;c.x=w>WW+2*m?(WW-w)/2:clamp(c.x,-m,WW-w+m);c.y=h>WH+2*m?(WH-h)/2:clamp(c.y,-m,WH-h+m)}
+function zMin(){return Math.max(.36,Math.min(vw/WW,vh/(WH*pk())))}
+function clampCam(){const c=G.cam,w=vw/c.z,h=vh/c.z/pk(),m=60;c.x=w>WW+2*m?(WW-w)/2:clamp(c.x,-m,WW-w+m);let cy=c.y+vh/c.z/2;cy=h>WH+2*m?WH/2:clamp(cy,h/2-m,WH-h/2+m);c.y=cy-vh/c.z/2}
 function initInput(){
  cv.addEventListener('pointerdown',e=>{if(!G)return;e.preventDefault();AU.unlock();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=lp(e);ptrs.set(e.pointerId,p);clearTimeout(lpT);
-  if(ptrs.size===2){const[a,b]=[...ptrs.values()];gest={type:'pinch',d0:hyp(a.x-b.x,a.y-b.y)||1,z0:G.cam.z,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},c0:{x:G.cam.x,y:G.cam.y}};return}if(ptrs.size>2)return;const mouse=e.pointerType==='mouse';
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];gest={type:'pinch',d0:hyp(a.x-b.x,a.y-b.y)||1,z0:G.cam.z,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},c0:{x:G.cam.x,y:G.cam.y},w0:s2wF((a.x+b.x)/2,(a.y+b.y)/2)};return}if(ptrs.size>2)return;const mouse=e.pointerType==='mouse';
   if(mouse&&e.button===2){rightCmd(p.x,p.y);ptrs.delete(e.pointerId);gest=null;return}if(mouse&&e.button===1){gest={type:'pan',sx:p.x,sy:p.y,lx:p.x,ly:p.y,mouse};return}
   gest={type:'pending',sx:p.x,sy:p.y,lx:p.x,ly:p.y,mouse,shift:e.shiftKey||e.ctrlKey||e.metaKey};
   if(G.place&&!mouse){const w=s2w(p.x,p.y),d=BT[G.place.type],gx=(G.place.tx+d.w/2)*TILE,gy=(G.place.ty+d.h/2)*TILE;if(Math.abs(w.x-gx)<(d.w/2+1)*TILE&&Math.abs(w.y-gy)<(d.h/2+1)*TILE){gest.type='ghost';gest.ox=gx-w.x;gest.oy=gy-w.y}return}
   if(G.boxMode&&!mouse){gest.type='box';return}if(!mouse&&!G.place&&!G.aimNuke&&!G.aimAbil&&!G.pingMode)lpT=setTimeout(()=>{if(gest&&gest.type==='pending'){gest.type='box';if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}},380)});
  cv.addEventListener('pointermove',e=>{if(!G)return;const p=lp(e);if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){if(G.place){const w=s2w(p.x,p.y);setGhost(w.x,w.y)}if(G.aimNuke||G.aimAbil)G.aimPt=s2w(p.x,p.y)}return}ptrs.set(e.pointerId,p);if(!gest)return;
-  if(gest.type==='pinch'){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],d=hyp(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},z=clamp(gest.z0*d/gest.d0,zMin(),2.4),wx=gest.c0.x+gest.m0.x/gest.z0,wy=gest.c0.y+gest.m0.y/gest.z0;G.cam.z=z;G.cam.x=wx-m.x/z;G.cam.y=wy-m.y/z;clampCam();return}
+  if(gest.type==='pinch'){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],d=hyp(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},z=clamp(gest.z0*d/gest.d0,zMin(),2.4),w0=gest.w0;G.cam.z=z;camAnchor(w0.x,w0.y,m.x,m.y);clampCam();return}
   const mv=hyp(p.x-gest.sx,p.y-gest.sy);if(gest.type==='pending'&&mv>9){clearTimeout(lpT);gest.type=gest.mouse?(G.place?'none':'box'):'pan'}
-  if(gest.type==='pan'){G.cam.x-=(p.x-gest.lx)/G.cam.z;G.cam.y-=(p.y-gest.ly)/G.cam.z;clampCam()}else if(gest.type==='ghost'){const w=s2w(p.x,p.y);setGhost(w.x+gest.ox,w.y+gest.oy)}
+  if(gest.type==='pan'){G.cam.x-=(p.x-gest.lx)/G.cam.z;G.cam.y-=(p.y-gest.ly)/(G.cam.z*pk());clampCam()}else if(gest.type==='ghost'){const w=s2w(p.x,p.y);setGhost(w.x+gest.ox,w.y+gest.oy)}
   if(G.place&&gest.mouse){const w=s2w(p.x,p.y);setGhost(w.x,w.y)}gest.lx=p.x;gest.ly=p.y});
  const pEnd=(e,cancel)=>{if(!G)return;const had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);clearTimeout(lpT);if(!had||!gest)return;
   if(gest.type==='pinch'){if(ptrs.size===1){const r=[...ptrs.values()][0];gest={type:'pan',sx:r.x,sy:r.y,lx:r.x,ly:r.y}}else gest=null;return}
   if(!cancel){const mv=hyp(gest.lx-gest.sx,gest.ly-gest.sy);if(gest.type==='pending')tap(gest.sx,gest.sy,gest.mouse,gest.shift);else if(gest.type==='box'){if(mv<9)tap(gest.sx,gest.sy,gest.mouse,gest.shift);else boxSelect(gest.sx,gest.sy,gest.lx,gest.ly)}}gest=null};
  cv.addEventListener('pointerup',e=>pEnd(e,false));cv.addEventListener('pointercancel',e=>pEnd(e,true));
- cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const p=lp(e),z0=G.cam.z,z=clamp(z0*Math.exp(-e.deltaY*.0015),zMin(),2.4),wx=G.cam.x+p.x/z0,wy=G.cam.y+p.y/z0;G.cam.z=z;G.cam.x=wx-p.x/z;G.cam.y=wy-p.y/z;clampCam()},{passive:false});
+ cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const p=lp(e),z0=G.cam.z,z=clamp(z0*Math.exp(-e.deltaY*.0015),zMin(),2.4),w0=s2wF(p.x,p.y);G.cam.z=z;camAnchor(w0.x,w0.y,p.x,p.y);clampCam()},{passive:false});
  document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
  addEventListener('keydown',e=>{keys[e.key]=true;if(!G||G.over||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='escape'){if(G.aimAbil){G.aimAbil=0;$('place').classList.remove('show')}else if(G.place)endPlace();else if(G.aimNuke){G.aimNuke=null;$('place').classList.remove('show')}else{G.sel=[];G.selB=null;closeCtx();G.amove=false;G.infoDirty=true}}
