@@ -34,9 +34,9 @@ function endPlace(){G.place=null;$('place').classList.remove('show')}
 function fireNuke(){if(!G.aimNuke||!G.aimPt)return;cmd({c:'nuke',bid:G.aimNuke,x:G.aimPt.x,y:G.aimPt.y});G.aimNuke=null;G.aimPt=null;$('place').classList.remove('show')}
 function lp(e){return{x:e.clientX-vRect.left,y:e.clientY-vRect.top}}
 function zMin(){return Math.max(.36,Math.min(vw/WW,vh/(WH*pk())))}
-function clampCam(){const c=G.cam,w=vw/c.z,h=vh/c.z/pk(),m=60;c.x=w>WW+2*m?(WW-w)/2:clamp(c.x,-m,WW-w+m);let cy=c.y+vh/c.z/2;cy=h>WH+2*m?WH/2:clamp(cy,h/2-m,WH-h/2+m);c.y=cy-vh/c.z/2}
+function clampCam(){const c=G.cam;if(!isFinite(c.z)||c.z<=0)c.z=1;if(!isFinite(c.x))c.x=0;if(!isFinite(c.y))c.y=0;{const c=G.cam,w=vw/c.z,h=vh/c.z/pk(),m=60;c.x=w>WW+2*m?(WW-w)/2:clamp(c.x,-m,WW-w+m);let cy=c.y+vh/c.z/2;cy=h>WH+2*m?WH/2:clamp(cy,h/2-m,WH-h/2+m);c.y=cy-vh/c.z/2}}
 function initInput(){
- cv.addEventListener('pointerdown',e=>{if(!G)return;e.preventDefault();AU.unlock();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=lp(e);ptrs.set(e.pointerId,p);clearTimeout(lpT);
+ cv.addEventListener('pointerdown',e=>{if(!G)return;e.preventDefault();AU.unlock();if(e.isPrimary&&ptrs.size){ptrs.clear();gest=null}try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=lp(e);ptrs.set(e.pointerId,p);clearTimeout(lpT);
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];gest={type:'pinch',d0:hyp(a.x-b.x,a.y-b.y)||1,z0:G.cam.z,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},c0:{x:G.cam.x,y:G.cam.y},w0:s2wF((a.x+b.x)/2,(a.y+b.y)/2)};return}if(ptrs.size>2)return;const mouse=e.pointerType==='mouse';
   if(mouse&&e.button===2){rightCmd(p.x,p.y);ptrs.delete(e.pointerId);gest=null;return}if(mouse&&e.button===1){gest={type:'pan',sx:p.x,sy:p.y,lx:p.x,ly:p.y,mouse};return}
   gest={type:'pending',sx:p.x,sy:p.y,lx:p.x,ly:p.y,mouse,shift:e.shiftKey||e.ctrlKey||e.metaKey};
@@ -50,7 +50,8 @@ function initInput(){
  const pEnd=(e,cancel)=>{if(!G)return;const had=ptrs.has(e.pointerId);ptrs.delete(e.pointerId);clearTimeout(lpT);if(!had||!gest)return;
   if(gest.type==='pinch'){if(ptrs.size===1){const r=[...ptrs.values()][0];gest={type:'pan',sx:r.x,sy:r.y,lx:r.x,ly:r.y}}else gest=null;return}
   if(!cancel){const mv=hyp(gest.lx-gest.sx,gest.ly-gest.sy);if(gest.type==='pending')tap(gest.sx,gest.sy,gest.mouse,gest.shift);else if(gest.type==='box'){if(mv<9)tap(gest.sx,gest.sy,gest.mouse,gest.shift);else boxSelect(gest.sx,gest.sy,gest.lx,gest.ly)}}gest=null};
- cv.addEventListener('pointerup',e=>pEnd(e,false));cv.addEventListener('pointercancel',e=>pEnd(e,true));
+ cv.addEventListener('pointerup',e=>pEnd(e,false));cv.addEventListener('pointercancel',e=>pEnd(e,true));cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))pEnd(e,true)});
+ const pReset=()=>{ptrs.clear();gest=null;clearTimeout(lpT)};addEventListener('blur',pReset);document.addEventListener('visibilitychange',pReset);addEventListener('pointerup',e=>{if(e.target!==cv&&ptrs.has(e.pointerId))pEnd(e,true)},true);
  cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const p=lp(e),z0=G.cam.z,z=clamp(z0*Math.exp(-e.deltaY*.0015),zMin(),2.4),w0=s2wF(p.x,p.y);G.cam.z=z;camAnchor(w0.x,w0.y,p.x,p.y);clampCam()},{passive:false});
  document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
  addEventListener('keydown',e=>{keys[e.key]=true;if(!G||G.over||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();

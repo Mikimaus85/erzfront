@@ -139,7 +139,14 @@ function r3Put(o,x,y,z,ry,s,sy){if(o.n>=o.cap){const cap=Math.max(16,o.cap*2),m=
   if(o.m){m.instanceMatrix.array.set(o.m.instanceMatrix.array.subarray(0,o.n*16));R3.scene.remove(o.m);o.m.dispose()}o.m=m;o.cap=cap;R3.scene.add(m)}
  const M=R3.m4.makeRotationY(ry||0);if(s!==1||sy!==1)M.scale(R3.v3.set(s,sy,s));M.setPosition(x,y,z);o.m.setMatrixAt(o.n++,M)}
 function r3H(x,y){if(!R3.hv)return 0;const fx=clamp(x/TILE,0,MW-.001),fy=clamp(y/TILE,0,MH-.001),ix=fx|0,iy=fy|0,ax=fx-ix,ay=fy-iy,V=R3.VW,h=R3.hv,i=iy*V+ix;return(h[i]*(1-ax)+h[i+1]*ax)*(1-ay)+(h[i+V]*(1-ax)+h[i+V+1]*ax)*ay}
-function r3Dirty(){R3.texDirty=true}
+function r3Mark(x,y,r){if(!R3.ok)return;if(!isFinite(x)||!isFinite(y)){R3.full=true;return}const d=R3.dr;if(!d)R3.dr={x0:x-r,y0:y-r,x1:x+r,y1:y+r};else{d.x0=Math.min(d.x0,x-r);d.y0=Math.min(d.y0,y-r);d.x1=Math.max(d.x1,x+r);d.y1=Math.max(d.y1,y+r)}}
+// Nur den geänderten Ausschnitt der Geländetextur neu hochladen (schont das iPhone)
+function r3Flush(){if(!R3.dr&&!R3.full)return;const now=performance.now();if(now-R3.texT<450)return;R3.texT=now;const d=R3.dr;R3.dr=null;
+ if(R3.full||!d){R3.full=false;R3.tex.needsUpdate=true;return}
+ const W=terrainCv.width,H=terrainCv.height,x=clamp(Math.floor(d.x0*TS)-2,0,W),y=clamp(Math.floor(d.y0*TS)-2,0,H),x1=clamp(Math.ceil(d.x1*TS)+2,0,W),y1=clamp(Math.ceil(d.y1*TS)+2,0,H),w=x1-x,h=y1-y;if(w<=0||h<=0)return;
+ const pr=R3.rd.properties.get(R3.tex);if(!pr.__webglTexture||w*h>W*H*.3){R3.tex.needsUpdate=true;return}
+ try{const gl=R3.rd.getContext(),img=terrainCv.getContext('2d').getImageData(x,y,w,h);R3.rd.state.bindTexture(gl.TEXTURE_2D,pr.__webglTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,x,H-y-h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,img.data);gl.generateMipmap(gl.TEXTURE_2D)}catch(e){R3.tex.needsUpdate=true}}
 // ----- Karte aufbauen -----
 function r3BuildMap(){const sc=R3.scene;for(const o of R3.mapObjs||[]){sc.remove(o);if(o.geometry&&!o.keepGeo)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}}R3.mapObjs=[];
  for(const o of R3.inst.values()){if(o.m){sc.remove(o.m);o.m.dispose()}}R3.inst.clear();for(const g of R3.geo.values())g.dispose();R3.geo.clear();
@@ -158,7 +165,7 @@ function r3BuildMap(){const sc=R3.scene;for(const o of R3.mapObjs||[]){sc.remove
    const kd=bi===B_SNOW?'snow':bi===B_TAIGA?'pine':bi===B_JUNG?(hr<.3?'palm':'jung'):(hr<.35?'pine':'oak');(kinds[kd]=kinds[kd]||[]).push([px,py,sz,hr*6.28])}}
  for(const kd in kinds){const L=kinds[kd],geo=r3Merge(MT[kd],TEAMCOL[0]),m=new THREE.InstancedMesh(geo,R3.mat,L.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
   L.forEach((p,j)=>{const M=R3.m4.makeRotationY(p[3]);M.scale(R3.v3.set(p[2],p[2]*(.9+p[3]*.04),p[2]));M.setPosition(p[0],r3H(p[0],p[1])-.5,p[1]);m.setMatrixAt(j,M)});m.instanceMatrix.needsUpdate=true;sc.add(m);R3.mapObjs.push(m)}
- R3.map=terrainCv;R3.texDirty=false;R3.texT=0;R3.shd=null}
+ R3.map=terrainCv;R3.dr=null;R3.full=false;R3.texT=0;R3.shd=null}
 // ----- Modell-Schlüssel -----
 function r3UKey(type,part,T){return'u'+type+part+T.m}
 function r3Mod(type,isB){const f=isB?MB[type]:MU[type];return f||null}
@@ -169,7 +176,7 @@ function r3Fallback(u){return u.d.mv==='A'?'drone':u.d.mv==='S'?'boat':u.d.cls==
 function r3Draw(shx,shy){const rd=R3.rd;if(R3.map!==terrainCv)r3BuildMap();R3.el.style.display='block';
  const pr=S.gfx==='low'?1:Math.min(DPR,S.gfx==='ultra'?2:1.5);if(R3.pr!==pr||R3.w!==vw||R3.h!==vh){R3.pr=pr;R3.w=vw;R3.h=vh;rd.setPixelRatio(pr);rd.setSize(vw,vh,false)}
  const shd=S.gfx!=='low';if(R3.shd!==shd){R3.shd=shd;rd.shadowMap.enabled=shd;R3.sun.castShadow=shd;const ms=S.gfx==='ultra'?2048:1536;R3.sun.shadow.mapSize.set(ms,ms);if(R3.sun.shadow.map){R3.sun.shadow.map.dispose();R3.sun.shadow.map=null}R3.scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
- if(R3.texDirty&&performance.now()-R3.texT>1300){R3.tex.needsUpdate=true;R3.texDirty=false;R3.texT=performance.now()}
+ r3Flush();
  const z=G.cam.z,cx=G.cam.x+vw/z/2-shx,cy=G.cam.y+vh/z/2-shy,cam=R3.cam;cam.left=-vw/2/z;cam.right=vw/2/z;cam.top=vh/2/z;cam.bottom=-vh/2/z;cam.position.set(cx,2000*R3K,cy+2000*R3C);cam.up.set(0,1,0);cam.lookAt(cx,0,cy);cam.updateProjectionMatrix();
  const sun=R3.sun;sun.position.set(cx-380,600,cy+90);sun.target.position.set(cx,0,cy);sun.target.updateMatrixWorld();
  if(shd){const R=Math.max(vw,vh/R3K)/z*.62+80,sc=sun.shadow.camera;if(Math.abs(sc.right-R)>1){sc.left=-R;sc.right=R;sc.top=R;sc.bottom=-R;sc.updateProjectionMatrix()}}
@@ -196,6 +203,7 @@ function r3Draw(shx,shy){const rd=R3.rd;if(R3.map!==terrainCv)r3BuildMap();R3.el
  // Bauvorschau
  r3Ghost();
  for(const o of R3.inst.values()){if(!o.m)continue;o.m.count=o.n;o.m.visible=o.n>0;if(o.n)o.m.instanceMatrix.needsUpdate=true}
+ if(shd){R3.fc=(R3.fc||0)+1;R3.sun.shadow.autoUpdate=false;if(R3.fc%2===0||G.shake)R3.sun.shadow.needsUpdate=true}
  rd.render(R3.scene,cam)}
 function r3Ghost(){const p=G.place;if(!p||!MB[p.type]){if(R3.ghost)R3.ghost.visible=false;return}const T=TEAMCOL[G.me]||TEAMCOL[0],key=p.type+T.m;
  if(!R3.ghost||R3.ghostK!==key){if(R3.ghost){R3.scene.remove(R3.ghost);R3.ghost.geometry.dispose()}const md=MB[p.type](T);R3.ghost=new THREE.Mesh(r3Merge([...md.b,...(md.t||[]).map(q=>{q=q.slice();const tp=md.tp||[0,0,0];q[1]+=tp[0];q[2]+=tp[1];q[3]+=tp[2];return q})],T),R3.ghostMat);R3.ghost.renderOrder=3;R3.ghostK=key;R3.scene.add(R3.ghost)}
@@ -218,4 +226,5 @@ function drawBldOv(c,b){if(b.build<1){c.strokeStyle='rgba(69,200,255,.8)';c.line
 function unitOv(c,u){if(!(u.flash>0))return;const a=u.ta!=null?u.ta:u.a,r=(u.d.cls==='inf'?6:u.d.r+6),h=u.d.cls==='inf'?9:u.d.mv==='A'?(u.alt||0)*R3AH:u.d.cls==='heavy'?12:10;
  c.globalCompositeOperation='lighter';c.drawImage(SPR.fire,u.x+Math.cos(a)*r-6,u.y+Math.sin(a)*r-r3Lift(h)-6,12,12);c.globalCompositeOperation='source-over'}
 // Änderungen an der Geländetextur (Krater, Wracks, Blut, Trümmer, Straßen) in 3D übernehmen
-for(const fn of['scorch','rubbleFx','wreck','bloodDecal','paveCity']){const o=window[fn];if(typeof o==='function')window[fn]=function(){const r=o.apply(this,arguments);R3.texDirty=true;return r}}
+{const RAD={scorch:a=>(+a[2]||30)+6,rubbleFx:a=>(+a[2]||2)*TILE*.9+10,wreck:()=>44,bloodDecal:a=>(+a[2]||1)*24+16};
+ for(const fn of['scorch','rubbleFx','wreck','bloodDecal','paveCity']){const o=window[fn];if(typeof o==='function')window[fn]=function(){const r=o.apply(this,arguments);if(fn==='paveCity')R3.full=true;else r3Mark(+arguments[0],+arguments[1],RAD[fn](arguments));return r}}}
