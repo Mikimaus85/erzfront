@@ -12,14 +12,14 @@ function startGame(o,me,restoring){const D=DIFF[o.diff];PMAX=S.gfx==='low'?300:S
  o.slots.forEach((s,i)=>G.teams.push(mkTeam(i,{nation:s.nation,col:i,grp:s.grp,ai:s.ai,human:s.human>0,cr:s.ai?Math.round(o.money*({easy:.8,normal:1,hard:1.2}[o.diff])):o.money})));
  if(o.mode==='survival'){G.waveTeam=G.teams.length;const en=NAT_IDS.filter(n=>n!==o.slots[0].nation);G.teams.push(mkTeam(G.waveTeam,{nation:en[(o.seed>>>3)%en.length],col:1,grp:1,ai:false,cr:0}));G.teams[G.waveTeam].alive=true}
  G.grps=[...new Set(G.teams.map(T=>T.grp))];G.grpCol={};for(const T of G.teams)if(G.grpCol[T.grp]===undefined)G.grpCol[T.grp]=T.col;addNeutralTeams(o);
- if(o.mode==='domination')G.cps=W.cps.map(p=>({x:p.x,y:p.y,owner:-1,prog:0}));
+ if(o.mode==='domination'||o.mode==='hold'||o.mode==='mission')G.cps=W.cps.map(p=>({x:p.x,y:p.y,owner:-1,prog:0}));
   const SP=startPositions(o,W);G.startPos=SP;initFauna(o.seed);
  if(!restoring&&!o.guest){o.slots.forEach((s,i)=>setupBase(i,SP[i].s,SP[i].ore,o.mode));for(let i=0;i<G.teams.length;i++)if(G.teams[i].ai)aiInit(i);initNeutral(o,W)}
  const st=SP[Math.min(me,SP.length-1)].s;keepAwake(true);G.cam.z=matchMedia('(orientation:portrait)').matches?1.05:1;resize();G.cam.x=st.x*TILE-vw/G.cam.z/2;G.cam.y=st.y*TILE-vh/G.cam.z/2;clampCam();
  for(const g of Object.keys(TABS))for(const k of TABS[g])if(avail(me,k))G.unl.add(k);
  updFog();G.teams[me].crS=G.teams[me].cr;initGroupBar();updGroupBar();tab='b';document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab==='b'));buildGrid();endPlace();closeCtx();updHUD();
  MUS.mode='game';AU.unlock();MUS.start();autoT=180;
- if(!restoring){const tips=o.mode==='survival'?['tipSurv1','tipSurv2']:o.mode==='domination'?['tipDom1','tip2','tip3']:['tipConq1','tip2','tip3'];if(G.nz&&G.nz.cities.length)tips.push('tipCity');tips.push('tipTerrain','tipAbil');tips.forEach((k,i)=>setTimeout(()=>{if(G&&S.hints)msg(t(k),null,null,'tip'+i)},900+i*3600));VO.say(o.mode==='survival'?'v.survStart':'v.start',1)}}
+ if(!restoring){const tips=o.mode==='survival'?['tipSurv1','tipSurv2']:o.mode==='domination'?['tipDom1','tip2','tip3']:o.mode==='hold'?['tipHold','tip2','tip3']:o.mode==='mission'?['tip2','tip3']:['tipConq1','tip2','tip3'];if(G.nz&&G.nz.cities.length)tips.push('tipCity');tips.push('tipTerrain','tipAbil');tips.forEach((k,i)=>setTimeout(()=>{if(G&&S.hints)msg(t(k),null,null,'tip'+i)},900+i*3600));VO.say(o.mode==='survival'?'v.survStart':'v.start',1)}}
 // Startplätze: Verbündete nebeneinander; im Überlebensmodus bekommen Mitspieler eine eigene Basis neben dem Zentrum
 function startPositions(o,W){const n=o.slots.length,SP=[];if(o.mode==='survival'){const c=W.starts[0];SP.push({s:c,ore:W.oreNear[0]});const offs=[[11,0],[-11,0],[0,11],[0,-11]];for(let i=1;i<n;i++){const o2=offs[(i-1)%4];let best=null;for(let r=0;r<8&&!best;r++)for(let dy=-r;dy<=r&&!best;dy++)for(let dx=-r;dx<=r&&!best;dx++){const x=c.x+o2[0]+dx,y=c.y+o2[1]+dy;let ok=true;for(let yy=y-2;yy<=y+2&&ok;yy++)for(let xx=x-2;xx<=x+2;xx++)if(!inb(xx,yy)||!passL[yy*MW+xx]||ore[yy*MW+xx]>0||terr[yy*MW+xx]===T_BRIDGE){ok=false;break}if(ok)best={x,y}}SP.push({s:best||{x:clamp(c.x+o2[0],4,MW-5),y:clamp(c.y+o2[1],4,MH-5)},ore:W.oreNear[0]})}return SP}
  const idx=o.slots.map((s,i)=>i),gs={};o.slots.forEach(s=>gs[s.grp]=(gs[s.grp]||0)+1);

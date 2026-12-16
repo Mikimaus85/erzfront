@@ -20,11 +20,11 @@ function bountyFx(x,y,v,tm){if(!allyOfMe(tm))return;G.floats=G.floats||[];G.floa
 {const _fx=fx;fx=function(k,a,b,c,d){if(k==='bn'){bountyFx(a,b,c,d);return}_fx(k,a,b,c,d)}}
 
 // Sterne statt Winkel: gefüllt = erreichter Rang, teilgefüllt = Fortschritt zum nächsten
-function star(c,x,y,r,fill,col){const pts=[];for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,rr=i%2?r*.45:r;pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr])}
+function starF(c,x,y,r,fill,col){const pts=[];for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,rr=i%2?r*.45:r;pts.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr])}
  const path=()=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()};
  path();c.fillStyle='rgba(10,14,18,.55)';c.fill();if(fill>0){c.save();path();c.clip();c.fillStyle=col;c.fillRect(x-r,y-r,r*2*fill,r*2);c.restore()}path();c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=.7;c.stroke()}
 chev=function(c,u){const p=u.xpP!==undefined?u.xpP:xpProg(u);if(!u.rank&&p<.05)return;const y=u.y-altY(u)+(u.d.cls==='inf'?10:u.d.r+5),x0=u.x-9,col=u.rank>=3?'#ffd34d':'#f2f5f8';
- for(let i=0;i<3;i++){const f=i<u.rank?1:i===u.rank?p:0;star(c,x0+i*9,y,3.8,f,i<u.rank?col:'rgba(255,211,77,.75)')}};
+ for(let i=0;i<3;i++){const f=i<u.rank?1:i===u.rank?p:0;starF(c,x0+i*9,y,3.8,f,i<u.rank?col:'rgba(255,211,77,.75)')}};
 {const _dw=drawWmd;drawWmd=function(c){_dw(c);if(!G.floats||!G.floats.length)return;const dt=G.frameDt||.016;c.font='800 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
  for(const f of G.floats){f.life-=dt;if(f.life<=0)continue;const k=1-f.life/1.6,y=f.y-16-k*26;c.globalAlpha=Math.min(1,f.life*1.5);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText('+'+f.v,f.x,y);c.fillStyle='#ffd34d';c.fillText('+'+f.v,f.x,y)}
  c.globalAlpha=1;G.floats=G.floats.filter(f=>f.life>0)}}

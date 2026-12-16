@@ -152,3 +152,14 @@ textarea{resize:none;font-size:12px;font-family:ui-monospace,Menlo,monospace;hei
  #ctx{left:8px!important;right:8px;width:auto;top:auto!important;bottom:8px}
 }
 #tNuk.ready{border-color:#ff5a3a;color:#ffd0c4;box-shadow:0 0 12px rgba(255,90,58,.65)}
+/* v4.0 Stellungen & Mission */
+#fortBox{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(340px,calc(100% - 16px));background:rgba(10,17,25,.95);border:1px solid #3b6a8e;border-radius:14px;padding:10px 12px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#dfe9f2;font-size:13px}
+#fortBox.show{display:block}#fortBox .fh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:4px}
+#fortBox .fh button{background:none;border:0;color:#9fb6c8;font-size:18px;padding:4px 8px;min-width:36px;min-height:36px}
+#fortBox .fd{color:#9fb6c8;font-size:12px;margin:4px 0 6px}#fortBox .fl{padding:4px 0;border-top:1px solid rgba(255,255,255,.07)}#fortBox .fl.done{color:#7dffa0}#fortBox .big{width:100%;margin-top:8px}
+#briefBox{display:none;position:fixed;inset:0;z-index:90;background:rgba(3,7,11,.82);align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#briefBox.show{display:flex}#briefBox .bb{max-width:520px;width:100%;max-height:100%;overflow-y:auto;background:rgba(12,20,29,.97);border:1px solid #3b6a8e;border-radius:16px;padding:16px 18px;color:#dfe9f2;font-size:14px;line-height:1.45}
+#briefBox h2{margin:0 0 8px;color:#ffd34d}#briefBox ol{margin:8px 0 8px 20px;padding:0}#briefBox li{margin:3px 0}#briefBox .fd{color:#9fb6c8;font-size:12.5px}#briefBox .big{width:100%;margin-top:10px}
+#obj .mobj{margin-top:3px;color:#ffd34d;font-size:12.5px}
+#obj .mobj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#obj .tm2{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+body.objx #tools,body.objx #grp{transform:translateY(19px)}

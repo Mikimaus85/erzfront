@@ -42,7 +42,7 @@ function genWorld(o){
  if(starts.length>1){for(let i=0;i<starts.length;i++)wig(starts[i],starts[(i+1)%starts.length]);for(const s of starts)wig(s,ctr)}
  else for(const e of[{x:MW/2,y:1},{x:MW/2,y:MH-2},{x:1,y:MH/2},{x:MW-2,y:MH/2}])wig(starts[0],e);
  // Kontrollpunkte
- let cps=[];if(o.mode==='domination'){cps=starts.length<=2?[ctr,{x:MW*.3,y:MH*.3},{x:MW*.7,y:MH*.7}]:[ctr,{x:MW*.5,y:MH*.24},{x:MW*.5,y:MH*.76}];if(starts.length<=2&&starts[0]===TL)cps=[ctr,{x:MW*.7,y:MH*.3},{x:MW*.3,y:MH*.7}];for(const p of cps)if(p!==ctr)roads.push([p,ctr])}
+ let cps=[];if(o.mode==='domination'||o.mode==='hold'||o.mode==='mission'){cps=starts.length<=2?[ctr,{x:MW*.3,y:MH*.3},{x:MW*.7,y:MH*.7}]:[ctr,{x:MW*.5,y:MH*.24},{x:MW*.5,y:MH*.76}];if(starts.length<=2&&starts[0]===TL)cps=[ctr,{x:MW*.7,y:MH*.3},{x:MW*.3,y:MH*.7}];for(const p of cps)if(p!==ctr)roads.push([p,ctr])}
  const segs=[];for(const pl of roads)for(let i=0;i<pl.length-1;i++)segs.push([pl[i],pl[i+1]]);
  // Buchten an den Basen
  const bays=[];for(const s of starts){if(o.mode==='survival')continue;const ex=s.x<MW/2?-1:1,ey=s.y<MH/2?-1:1;const horiz=rng()<.5;const b={x:s.x+(horiz?ex*9.5:ex*2),y:s.y+(horiz?ey*2:ey*9.5)};const e={x:horiz?(ex<0?-2:MW+1):b.x,y:horiz?b.y:(ey<0?-2:MH+1)};bays.push([b,e])}
