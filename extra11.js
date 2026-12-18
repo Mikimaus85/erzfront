@@ -5,17 +5,20 @@ Object.assign(NAT,{
  irn:{mod:{dmg_arty:1.1},drone:.75,tank:'Karrar',jet:'Kowsar',heli:'Panha 2091',sub:'Fateh'},
  isr:{mod:{sight:1.15,dmg_air:1.15},tank:'Merkava Mk4',jet:'F-35I Adir',heli:'AH-64 Saraf',sub:'Dolphin'},
  kor:{mod:{prod:1.1,hp_tank:1.1},tank:'K2 Black Panther',jet:'KF-21 Boramae',heli:'KUH-1 Surion',sub:'Dosan Ahn Changho'},
- tal:{mod:{cost_inf:.55,hp_inf:.9},light:.7,infProd:1.6,joker:1,tank:'T-55',jet:'–',heli:'Mi-17',sub:'–',
+ tal:{mod:{cost_inf:.55,hp_inf:.9},light:.7,infProd:1.6,joker:1,tank:'T-55',heli:'Mi-17',
   lock:['heavy','fighter','bomber','ucav','cargo','chinook','ewd','sub','ssbn','cruiser','destroyer','lhd','silo','abm','patriot','cmbat','tesla','ewv','cmlv','robot']}
 });
 Object.assign(ABIL,{irn:'swarm',isr:'dome',kor:'barrage',tal:'horde'});Object.assign(ABIL_CD,{swarm:190,dome:200,horde:150});ABIL_TGT.swarm=1;
 if(!MODES.includes('hold'))MODES.push('hold','mission');
 const natOf=tm=>NAT[G.teams[tm]&&G.teams[tm].nation]||null;
+// Für die eigene Nation gesperrte Einheiten/Gebäude gar nicht erst anzeigen
+function natOK(tm,k){const n=G&&natOf(tm);return!(n&&n.lock&&n.lock.includes(k))}
 // Kosten, Sperren, Produktion, Namen
 {const _c=costOf;costOf=function(team,type){let c=_c(team,type);const n=natOf(team);if(n&&UT[type]){if(n.drone&&(type==='drone'||type==='kami'||type==='ucav'||type==='ewd'))c=Math.round(c*n.drone);if(n.light&&type==='scout')c=Math.round(c*n.light)}return c}}
 {const _l=lockReason;lockReason=function(team,type){const n=natOf(team);if(n&&n.lock&&n.lock.includes(type))return t('natLock');return _l(team,type)}}
 {const _p=prodSpeed;prodSpeed=function(tm,src){let s=_p(tm,src);const n=natOf(tm);if(n&&n.infProd&&src==='barracks')s*=n.infProd*(G.teams[tm].hordeT>G.time?2:1);return s}}
-{const _n=uName;uName=function(team,type){if(G&&G.teams[team]&&G.teams[team].nation==='tal'&&type==='scout')return t('u.technical');return _n(team,type)}}
+{const _rl=resLock;resLock=function(tm,k){const n=G&&natOf(tm);if(n&&n.lock&&n.lock.includes('silo')&&(k==='nuke'||k==='hbomb'))return t('natLock');return _rl(tm,k)}}
+{const _n=uName;uName=function(team,type){if(G&&G.teams[team]&&G.teams[team].nation==='tal'&&type==='scout')return t('u.technical');const r=_n(team,type);return r&&String(r).indexOf('undefined')<0?r:t('u.'+type)}}
 // Neue Spezialfähigkeiten
 {const _ua=useAbil;useAbil=function(tm,x,y){const a=abilOf(tm);if(a!=='swarm'&&a!=='dome'&&a!=='horde')return _ua(tm,x,y);
  const T=G.teams[tm];if(G.time<T.abT||!T.alive)return false;if(ABIL_TGT[a]&&(x===undefined||!inb(Math.floor(x/TILE),Math.floor(y/TILE))))return false;
@@ -101,7 +104,7 @@ function showBrief(){let el=$('briefBox');if(!el){el=document.createElement('div
  el.classList.add('show');G.paused=true;$('bbGo').onclick=()=>{AU.unlock();AU.play('click');el.classList.remove('show');if(G)G.paused=false}}
 // Zielmarkierung in der Welt
 {const _dp=drawPings;drawPings=function(c,mini,k0){_dp(c,mini,k0);if(mini||!G)return;
- if(G.cps&&(G.mode==='hold'||G.mode==='mission'||G.mode==='domination')){c.save();c.textAlign='center';c.textBaseline='middle';for(let i=0;i<G.cps.length;i++){const p=G.cps[i],x=p.x*TILE,y=p.y*TILE+2.6*TILE+14;if(!onScreen(x,y,60))continue;c.font='900 18px sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(String.fromCharCode(65+i),x,y);c.fillStyle=p.owner>=0?TEAMCOL[G.grpCol[p.owner]].l:'#e8eef3';c.fillText(String.fromCharCode(65+i),x,y);
+ if(G.cps&&(G.mode==='hold'||G.mode==='mission'||G.mode==='domination')){c.save();c.textAlign='center';c.textBaseline='middle';for(let i=0;i<G.cps.length;i++){const p=G.cps[i],x=p.x*TILE+2.9*TILE,y=p.y*TILE-2.2*TILE;if(!onScreen(x,y,60))continue;c.font='900 18px sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.65)';c.strokeText(String.fromCharCode(65+i),x,y);c.fillStyle=p.owner>=0?TEAMCOL[G.grpCol[p.owner]].l:'#e8eef3';c.fillText(String.fromCharCode(65+i),x,y);
   const lv=cpLv(p);for(let k=0;k<lv;k++){c.fillStyle='#ffd34d';c.beginPath();star(c,x-12+k*12,y+15,5,2.2,5);c.fill()}}c.restore()}
  if(G.mode!=='mission')return;const p=misTarget();if(!p)return;const k=.5+.5*Math.sin(G.time*4);c.save();c.strokeStyle=`rgba(255,211,77,${.55+k*.4})`;c.lineWidth=3;c.beginPath();c.arc(p.x,p.y,40+k*10,0,7);c.stroke();
  c.fillStyle='#ffd34d';c.beginPath();c.moveTo(p.x,p.y-74-k*6);c.lineTo(p.x+9,p.y-88-k*6);c.lineTo(p.x,p.y-102-k*6);c.lineTo(p.x-9,p.y-88-k*6);c.closePath();c.fill();c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(t('goal'),p.x,p.y-108-k*6);c.restore()}}

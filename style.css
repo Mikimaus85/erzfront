@@ -163,3 +163,4 @@ textarea{resize:none;font-size:12px;font-family:ui-monospace,Menlo,monospace;hei
 #obj .mobj{margin-top:3px;color:#ffd34d;font-size:12.5px}
 #obj .mobj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#obj .tm2{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 body.objx #tools,body.objx #grp{transform:translateY(19px)}
+#ctx{z-index:30}#toast{z-index:25}

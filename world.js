@@ -13,7 +13,7 @@ function fmtT(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(
 
 // ===== Welt =====
 let MW=80,MH=80,WW=MW*TILE,WH=MH*TILE,NN=MW*MH;
-let forest,road,terr,passL,passS,biome,ore,oreMax,bgrid,vis,reachL,seaReg,terrainCv,TS=1,thumbCv,fogE,fogEc,fogV,fogVc,WL=.35;
+let telev,riverPts=[],forest,road,terr,passL,passS,biome,ore,oreMax,bgrid,vis,reachL,seaReg,terrainCv,TS=1,thumbCv,fogE,fogEc,fogV,fogVc,WL=.35;
 const FR=4,SL_OFF=.035,HL=.63,RL=.69;
 // Kacheltypen
 const T_DEEP=0,T_SHAL=1,T_BEACH=2,T_LAND=3,T_HIGH=4,T_ROCK=5,T_BRIDGE=6;
@@ -47,7 +47,15 @@ function genWorld(o){
  // Buchten an den Basen
  const bays=[];for(const s of starts){if(o.mode==='survival')continue;const ex=s.x<MW/2?-1:1,ey=s.y<MH/2?-1:1;const horiz=rng()<.5;const b={x:s.x+(horiz?ex*9.5:ex*2),y:s.y+(horiz?ey*2:ey*9.5)};const e={x:horiz?(ex<0?-2:MW+1):b.x,y:horiz?b.y:(ey<0?-2:MH+1)};bays.push([b,e])}
  // Fluss (Überleben)
- const rivers=[];if(o.mode==='survival'){const a=rng()*PI*2,b={x:ctr.x+Math.cos(a)*8,y:ctr.y+Math.sin(a)*8},e={x:ctr.x+Math.cos(a)*MW,y:ctr.y+Math.sin(a)*MH},m={x:(b.x+e.x)/2+(rng()-.5)*12,y:(b.y+e.y)/2+(rng()-.5)*12};rivers.push([b,m],[m,e])}
+ const rivers=[];riverPts=[];if(o.mode==='survival'){const a=rng()*PI*2,b={x:ctr.x+Math.cos(a)*8,y:ctr.y+Math.sin(a)*8},e={x:ctr.x+Math.cos(a)*MW,y:ctr.y+Math.sin(a)*MH},m={x:(b.x+e.x)/2+(rng()-.5)*12,y:(b.y+e.y)/2+(rng()-.5)*12};rivers.push([b,m],[m,e])}
+ // Fluss quer über die Karte (mit Furt) und Hochgebirge mit Pass
+ const fords=[],mtns=[];
+ if(o.mode!=='survival'&&climate!=='islands'){let A,B;if(starts.length===2){const tlbr=starts.some(s=>s===TL);A=tlbr?{x:MW+1,y:-1}:{x:-1,y:-1};B=tlbr?{x:-1,y:MH+1}:{x:MW+1,y:MH+1}}else{A={x:-2,y:MH*(.45+rng()*.1)};B={x:MW+1,y:MH*(.45+rng()*.1)}}
+  const nx=-(B.y-A.y),ny=B.x-A.x,nl=hyp(nx,ny);let prev=A;const pts=[A];for(let k=1;k<4;k++){const f=k/4,w=(rng()-.5)*MW*.16;pts.push({x:lerp(A.x,B.x,f)+nx/nl*w,y:lerp(A.y,B.y,f)+ny/nl*w})}pts.push(B);
+  for(let k=0;k<pts.length-1;k++)rivers.push([pts[k],pts[k+1]]);riverPts=pts;const fk=rng()<.5?1:2;fords.push({x:lerp(pts[fk].x,pts[fk+1].x,.5),y:lerp(pts[fk].y,pts[fk+1].y,.5)});
+  const nm=o.mtn===false?0:MW>=100?2:1;for(let m=0,tr=0;m<nm&&tr<400;tr++){const L=MW*(.3+rng()*.12),a=rng()*PI,cx=MW*(.2+rng()*.6),cy=MH*(.2+rng()*.6),p={x:cx-Math.cos(a)*L/2,y:cy-Math.sin(a)*L/2},q={x:cx+Math.cos(a)*L/2,y:cy+Math.sin(a)*L/2};let ok=true;
+   for(let k=0;k<=12&&ok;k++){const sx=lerp(p.x,q.x,k/12),sy=lerp(p.y,q.y,k/12);if(sx<5||sy<5||sx>MW-5||sy>MH-5)ok=false;for(const g of starts)if(hyp(sx-g.x,sy-g.y)<MW*.16+6)ok=false;for(const c2 of cps)if(hyp(sx-c2.x,sy-c2.y)<7)ok=false;for(const[r0,r1]of rivers)if(distSeg(sx,sy,r0,r1)<3)ok=false;for(const mm of mtns)if(distSeg(sx,sy,mm.p,mm.q)<8)ok=false}
+   if(ok){mtns.push({p,q,L,pass:.35+rng()*.3});m++}}}
  const Rr=MW<=64?16:MW<=88?14:12,HW=MW*Rr,HH=MH*Rr,H=new Float32Array(HW*HH),Mo=new Float32Array(HW*HH),Tp=new Float32Array(HW*HH),RD=new Float32Array(HW*HH);
  // Verteidigungsring um jede Basis (Felskamm mit Pässen an den Straßen) + Festungshügel
  const rings=starts.map(s=>({x:s.x,y:s.y,r:o.mode==='survival'?15:clamp(MW*.16+2,12.5,16)})),mesas=[];
@@ -60,7 +68,10 @@ function genWorld(o){
   if(h>=WL-.01){for(const g of rings){const d=hyp(tx-g.x,ty-g.y);if(d>g.r+5)continue;const a=Math.atan2(ty-g.y,tx-g.x),rr=g.r+(N4(Math.cos(a)*2.2+g.x*.37+50,Math.sin(a)*2.2+g.y*.37+50)-.5)*3,k=sm(1-Math.abs(d-rr)/2.3),k2=sm(1-Math.abs(d-(rr-2.6))/1.7)*.7;h=Math.max(h,lerp(h,.9,k),lerp(h,.655,k2))}
    for(const m of mesas){const d=hyp(tx-m.x,ty-m.y);if(d>m.r+3)continue;const a=Math.atan2(ty-m.y,tx-m.x),gap=Math.abs(angD(a,m.ra))<.5,rim=sm(1-Math.abs(d-m.r)/1.2);h=Math.max(h,lerp(h,.655,sm((m.r+.6-d)/1.2)));if(gap)h=Math.min(Math.max(h,lerp(h,.6,sm((m.r+2-d)/2))),.67);else h=Math.max(h,lerp(h,.88,rim))}}
   for(const[b,e]of bays){const d=hyp(tx-b.x,ty-b.y);h-=sm((4.8-d)/2.4)*.55;const ds=distSeg(tx,ty,b,e);h-=sm((2.4-ds)/1.3)*.5}
-  for(const[a,b]of rivers){const ds=distSeg(tx,ty,a,b);h-=sm((1.9-ds)/1)*.6}
+  if(o.mode==='survival'){for(const[a,b]of rivers){const ds=distSeg(tx,ty,a,b);h-=sm((1.9-ds)/1)*.6}}
+  else if(rivers.length){let ds=1e9;for(const[a,b]of rivers)ds=Math.min(ds,distSeg(tx,ty,a,b));let fd=1e9;for(const f of fords)fd=Math.min(fd,hyp(tx-f.x,ty-f.y));const cut=sm((1.55-ds)/.85)*.62*(1-sm((2.4-fd)/1.2));h-=cut;if(fd<1.8&&ds<2.2)h=Math.max(h,WL+.012)}
+  for(const mm of mtns){const vx=mm.q.x-mm.p.x,vy=mm.q.y-mm.p.y,ll=vx*vx+vy*vy,tt=clamp(((tx-mm.p.x)*vx+(ty-mm.p.y)*vy)/ll,0,1),ds=hyp(tx-(mm.p.x+vx*tt),ty-(mm.p.y+vy*tt)),w=2.8+N3(tx*.3+90,ty*.3+90)*1.6,end=sm(tt/.14)*sm((1-tt)/.14),ps=Math.abs(tt-mm.pass)*mm.L<1.8?.12:1;
+   const kb=sm(1-ds/w),k=kb*kb*end*ps,k2=sm(1-ds/(w+3))*end*.65,rn=N4(tx*.55+7,ty*.55+3),rid=1-Math.abs(rn*2-1),peak=RL+.03+rid*.24*(.4+.6*kb)+(N3(tx*1.3,ty*1.3)-.5)*.05;h=Math.max(h,lerp(h,HL+.03,k2));h=Math.max(h,lerp(h,peak,k))}
   for(const f of flat){const d=hyp(tx-f.x,ty-f.y);const k=sm((f.r+2-d)/2);h=h+(.52-h)*k}
   let dm=1e9;for(const sg of segs){const d=distSeg(tx,ty,sg[0],sg[1]);if(d<dm)dm=d}RD[i]=dm;
   const fr=sm((2.6-dm)/1.2)*.93;if(h>=WL+.005)h=Math.max(h+(.5-h)*fr,WL+.04*fr);
@@ -69,13 +80,14 @@ function genWorld(o){
   switch(climate){case'arctic':tp=.07+nz*.25;break;case'temperate':tp=.42+nz*.25;break;case'desert':tp=.8+nz*.2;m=m*.55;break;case'tropic':tp=.82+nz*.15;m=.45+m*.6;break;default:tp=1-Math.abs(ty/MH-.5)*2.15+nz*.28}
   tp-=Math.max(0,h-.6)*1.3;Tp[i]=tp;Mo[i]=m}}
  // Kacheln
- terr=new Uint8Array(NN);passL=new Uint8Array(NN);passS=new Uint8Array(NN);biome=new Uint8Array(NN);ore=new Float32Array(NN);oreMax=new Float32Array(NN);bgrid=new Int32Array(NN);forest=new Uint8Array(NN);road=new Uint8Array(NN);vis=new Uint8Array(NN);reachL=new Uint8Array(NN);seaReg=new Int16Array(NN);
+ terr=new Uint8Array(NN);telev=new Float32Array(NN);passL=new Uint8Array(NN);passS=new Uint8Array(NN);biome=new Uint8Array(NN);ore=new Float32Array(NN);oreMax=new Float32Array(NN);bgrid=new Int32Array(NN);forest=new Uint8Array(NN);road=new Uint8Array(NN);vis=new Uint8Array(NN);reachL=new Uint8Array(NN);seaReg=new Int16Array(NN);
  const mid=Rr>>1;
  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const j=(ty*Rr+mid)*HW+tx*Rr+mid,h=H[j],i=ty*MW+tx;let t=h<WL-.06?T_DEEP:h<WL?T_SHAL:h<SL?T_BEACH:h<HL?T_LAND:h<RL?T_HIGH:T_ROCK;
-  if(t<=T_SHAL&&RD[j]<1.15)t=T_BRIDGE;if(RD[j]<1.45)road[ty*MW+tx]=1;terr[i]=t;passL[i]=(t>=T_BEACH&&t<=T_HIGH)||t===T_BRIDGE?1:0;passS[i]=t<=T_SHAL||t===T_BRIDGE?1:0;
+  if(t<=T_SHAL&&RD[j]<1.15)t=T_BRIDGE;if(RD[j]<1.45)road[ty*MW+tx]=1;terr[i]=t;telev[i]=h;passL[i]=(t>=T_BEACH&&t<=T_HIGH)||t===T_BRIDGE?1:0;passS[i]=t<=T_SHAL||t===T_BRIDGE?1:0;
   const tp=Tp[j],m=Mo[j];biome[i]=tp<.1?B_SNOW:tp<.2?B_TUNDRA:tp<.34?B_TAIGA:tp<.56?B_TEMP:m<.4?B_DES:m<.52?B_SAV:B_JUNG}
- // Erreichbarkeit Land
- const q=[starts[0].y*MW+starts[0].x];reachL[q[0]]=1;while(q.length){const cc=q.pop(),cx=cc%MW,cy=(cc/MW)|0;for(let k=0;k<4;k++){const nx=cx+DX[k],ny=cy+DY[k];if(!inb(nx,ny))continue;const n=ny*MW+nx;if(!reachL[n]&&passL[n]){reachL[n]=1;q.push(n)}}}
+ // Erreichbarkeit Land (falls das Gebirge eine Basis abschneidet, wird es begehbar gemacht)
+ const fillR=()=>{reachL.fill(0);const q=[starts[0].y*MW+starts[0].x];reachL[q[0]]=1;while(q.length){const cc=q.pop(),cx=cc%MW,cy=(cc/MW)|0;for(let k=0;k<4;k++){const nx=cx+DX[k],ny=cy+DY[k];if(!inb(nx,ny))continue;const n=ny*MW+nx;if(!reachL[n]&&passL[n]){reachL[n]=1;q.push(n)}}}};fillR();
+ if(!starts.every(s=>reachL[s.y*MW+s.x])&&mtns.length){for(let i=0;i<NN;i++)if(terr[i]===T_ROCK&&telev[i]>RL+.05){terr[i]=T_HIGH;passL[i]=1}fillR()}
  // Meeresregionen
  let reg=0;seaReg.fill(-1);for(let i=0;i<NN;i++){if(!passS[i]||seaReg[i]>=0)continue;const st=[i];seaReg[i]=reg;while(st.length){const cc=st.pop(),cx=cc%MW,cy=(cc/MW)|0;for(let k=0;k<4;k++){const nx=cx+DX[k],ny=cy+DY[k];if(!inb(nx,ny))continue;const n=ny*MW+nx;if(passS[n]&&seaReg[n]<0){seaReg[n]=reg;st.push(n)}}}reg++}
  // Erzfelder
