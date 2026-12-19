@@ -3,7 +3,7 @@
 
 // ----- Friedenszeit: so lange greift die KI nicht an -----
 function peaceT(){if(!G)return 0;if(G._peace!==undefined)return G._peace;const o=G.opts||{},v=o.peace||'auto';let m;
- if(G.mode==='survival'||o.mode==='survival')m=0;else if(v==='auto')m=G.diff==='easy'?15:G.diff==='hard'?20:10;else m=+v||0;return G._peace=m*60}
+ if(G.mode==='survival'||o.mode==='survival')m=0;else if(v==='auto')m=30;else m=+v||0;return G._peace=m*60}
 
 // ----- Störsender -----
 const EW_P=[0,.35,.6,.85];

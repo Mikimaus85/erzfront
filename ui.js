@@ -111,7 +111,7 @@ function renderSetup(mpHost){const box=$('setupBox'),O=SETUP;if(mpHost&&O.mode==
  h+=`<div class="opt"><label>${esc(t('climate'))}</label>${seg('climate',CLIMATES.map(c=>[c,t('c.'+c)]),O.climate)}</div>`;
  h+=`<div class="opt"><label>${esc(t('mapSize'))}</label>${seg('size',[['s',t('small')],['m',t('medium')],['l',t('large')]],O.size)}</div>`;
  h+=`<div class="opt"><label>${esc(t('difficulty'))}</label>${seg('diff',['easy','normal','hard'].map(d=>[d,t('d.'+d)]),O.diff)}</div>`;
- if(O.mode!=='survival'&&O.mode!=='hold')h+=`<div class="opt"><label>${esc(t('peaceL'))}</label>${seg('peace',[['auto',t('peace.auto')],['0',t('peace.0')],['10','10'],['15','15'],['20','20']],O.peace||'auto')}<div class="desc">${esc(t('peace.d'))}</div></div>`;
+ if(O.mode!=='survival'&&O.mode!=='hold')h+=`<div class="opt"><label>${esc(t('peaceL'))}</label>${seg('peace',[['auto',t('peace.auto')],['0',t('peace.0')],['10','10'],['20','20'],['30','30'],['45','45']],O.peace||'auto')}<div class="desc">${esc(t('peace.d'))}</div></div>`;
  h+=`<div class="opt"><label>${esc(t('neutL'))}</label>${seg('neutral',[['all',t('neut.all')],['city',t('neut.city')],['off',t('neut.off')]],O.neutral||'all')}<div class="desc">${esc(t('neut.'+(O.neutral||'all')+'.d'))}</div></div>`;
  h+=`<div class="opt"><label>${esc(t('money'))}</label>${seg('money',[[5000,'5.000'],[10000,'10.000'],[20000,'20.000']],O.money)}</div>`;
  h+=`<button class="big" id="suGo">${esc(t('start'))}</button>`;box.innerHTML=h;
