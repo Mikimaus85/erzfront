@@ -307,7 +307,7 @@ function update(dt){G.time+=dt;
  if(G.dirtyU){G.units=G.units.filter(u=>!u.dead);G.dirtyU=false}if(G.dirtyB){G.blds=G.blds.filter(b=>!b.dead);G.dirtyB=false}
  G.fogT-=dt;if(G.fogT<=0){G.fogT=.2;updDetect();updFog()}
  G.aiT-=dt;if(G.aiT<=0){G.aiT=1.1;for(let i=0;i<G.teams.length;i++)if(G.teams[i].ai&&G.teams[i].alive)aiTick(i);aggrTick()}
- G.oreT-=dt;if(G.oreT<=0){G.oreT=2;for(let i=0;i<NN;i++){if(!oreMax[i])continue;const o0=ore[i];if(ore[i]>0)ore[i]=Math.min(oreMax[i],ore[i]+5);else if(!bgrid[i]&&R()<.03){const x=i%MW,y=(i/MW)|0;for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k];if(inb(nx,ny)&&ore[ny*MW+nx]>0){ore[i]=25;break}}}if(ore[i]!==o0)G.oreDirty.add(i)}}
+ G.oreT-=dt;if(G.oreT<=0){G.oreT=2;for(let i=0;i<NN;i++){if(!oreMax[i])continue;const o0=ore[i];if(ore[i]>0)ore[i]=Math.min(oreMax[i],ore[i]+12);else if(!bgrid[i]){let nb=false;const x=i%MW,y=(i/MW)|0;for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k];if(inb(nx,ny)&&ore[ny*MW+nx]>0){nb=true;break}}if(R()<(nb?.1:.02))ore[i]=40}if(ore[i]!==o0)G.oreDirty.add(i)}}
  if(G.mode==='survival')survTick();if(G.mode==='domination')updDom(dt);
  G.endT-=dt;if(G.endT<=0&&!G.over){G.endT=.5;checkEnd()}
  if(G.net&&G.net.host)netHostTick(dt);
