@@ -199,3 +199,13 @@ function x12Late(){
  {const _sg=startGame;startGame=function(o,me,restoring){_sg(o,me,restoring);if(G){G.vx=null;G._wc=null;G._wcm=null;paintBridges();G.linksDone=G.linksDone||false;if(G.aimBrg)G.aimBrg=false}}}}
 if(typeof startGame==='function')x12Late();else document.addEventListener('DOMContentLoaded',x12Late);
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('tBrg');if(b)b.onclick=()=>{if(!G)return;if(!G.sel.some(u=>u.type==='eng'))return;G.aimBrg=!G.aimBrg;if(G.aimBrg)msg(t('brgAim'),'g');AU.play('click')}});
+
+// ---------- Raketenabwehr (v4.1.3): größere Reichweite, prüft während des ganzen Flugs, Warnhinweise ----------
+const ABM_R=20;
+abmIntercept=function(n){const W=WHD[n.wh||'nuke'];if(W.drop||n.t<.3||n.t>.97)return false;const x=lerp(n.x0,n.x1,n.t),y=lerp(n.y0,n.y1,n.t)-Math.sin(PI*n.t)*260;
+ if(!n.warn){n.warn=1;const seen=new Set();for(const b of G.blds){if(b.dead||b.type!=='abm'||b.build<1||!enemy(b.team,n.team)||seen.has(b.team))continue;const inR=hyp(b.x-n.x1,b.y-n.y1)<=ABM_R*TILE;
+  if(inR&&b.charge<1&&!G.blds.some(o=>o.team===b.team&&o.type==='abm'&&!o.dead&&o.build>=1&&o.charge>=1&&hyp(o.x-n.x1,o.y-n.y1)<=ABM_R*TILE)){seen.add(b.team);notify(b.team,'abmEmpty',{cls:'w',cool:3})}
+  else if(!inR&&!G.blds.some(o=>o.team===b.team&&o.type==='abm'&&!o.dead&&hyp(o.x-n.x1,o.y-n.y1)<=ABM_R*TILE)&&G.blds.some(o=>o.team===b.team&&!o.dead&&hyp(o.x-n.x1,o.y-n.y1)<WHD[n.wh||'nuke'].r*TILE+60)){seen.add(b.team);notify(b.team,'abmOut',{cls:'w',cool:3})}}}
+ for(const b of G.blds){if(b.dead||b.type!=='abm'||b.build<1||b.charge<1||!enemy(b.team,n.team))continue;if(hyp(b.x-n.x1,b.y-n.y1)>ABM_R*TILE&&hyp(b.x-x,b.y-y)>ABM_R*TILE*.7)continue;
+  b.charge=0;n.done=true;fxEv('x',x,y,2.2);fxEv('x',b.x,b.y-20,.6);notify(-1,'nukeStop',{cls:'g',voice:'v.nukeStop',cool:2});return true}return false};
+{const _dp=drawPings;drawPings=function(c,mini,k0){_dp(c,mini,k0);if(mini||!G||!G.selB||G.selB.type!=='abm'||G.selB.dead)return;const b=G.selB;c.save();c.strokeStyle=b.charge>=1?'rgba(109,255,160,.6)':'rgba(69,200,255,.5)';c.lineWidth=3;c.setLineDash([16,12]);c.beginPath();c.arc(b.x,b.y,ABM_R*TILE,0,7);c.stroke();c.restore()}}

@@ -209,7 +209,7 @@ function updBld(b,dt){const T=G.teams[b.team];if(b.build<1)b.build=Math.min(1,b.
  if(b.type==='silo'&&b.build>=1&&b.charge<1){b.charge=Math.min(1,b.charge+dt/whOf(b).t*(T.low?.4:1)*(1+.25*(b.lvl-1)));if(b.charge>=1)notify(b.team,'nukeready',{cls:'g',voice:'v.nukeready',cool:2})}
  if(onScreen(b.x,b.y,80)){b.smk-=dt;if(b.smk<=0){b.smk=.12;const hpF=b.hp/b.mhp;if(hpF<.5)P({t:'smoke',x:b.x+(R()-.5)*b.w*TILE*.6,y:b.y-8+(R()-.5)*b.h*TILE*.4,vx:4,vy:-14,life:2,max:2,r:7+R()*5});if(hpF<.25)P({t:'fire',x:b.x+(R()-.5)*b.w*TILE*.5,y:b.y-6+(R()-.5)*b.h*TILE*.4,vx:0,vy:-14,life:.5,max:.5,r:6+R()*4});
   if(b.build>=1){if(b.type==='power'&&R()<.35){const f=[[42,12.8],[18,40.4]][(R()*2)|0];P({t:'steam',x:b.tx*TILE+f[0],y:b.ty*TILE+f[1]-2,vx:6,vy:-18,life:2.2,max:2.2,r:5})}if(b.type==='factory'&&R()<.25)P({t:'smoke',x:b.tx*TILE+85,y:b.ty*TILE-10,vx:5,vy:-16,life:2,max:2,r:4})}}}
- if(b.type==='abm'&&b.build>=1&&b.charge<1)b.charge=Math.min(1,b.charge+dt/90*(T.low?.5:1));
+ if(b.type==='abm'&&b.build>=1&&b.charge<1)b.charge=Math.min(1,b.charge+dt/70*(T.low?.5:1));
  if(b.d.ws.length&&b.build>=1&&!(b.stun>G.time)){const fm=T.fortT>G.time?2:1;for(let i=0;i<b.cds.length;i++)b.cds[i]-=dt*fm;const w=b.d.ws[0];let tg=b.tgt?ents.get(b.tgt):null;if(tg&&(!canHit(b.team,w.tg,tg)||distTo(b,tg)>wRng(b,w)))tg=null;b.scan-=dt;if(!tg&&b.scan<=0){b.scan=.3;tg=findEnemy(b,wRng(b,w))}b.tgt=tg?tg.id:0;
   if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x);b.ta+=clamp(angD(b.ta,want),-3.5*dt,3.5*dt);if(Math.abs(angD(b.ta,want))<.14&&b.cds[0]<=0)fire(b,tg,0)}}}
 function updProj(p,dt){
