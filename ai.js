@@ -37,7 +37,7 @@ function aiTick(tm){const T=G.teams[tm],A=T.aist,D=G.D;if(!A)return;const my=G.b
  if(A.alarm&&G.time-A.alarm.t<6&&(G.time>=peaceT()||hyp(A.alarm.x-hq.x,A.alarm.y-hq.y)<18*TILE))for(const u of G.units)if(u.team===tm&&!u.aggr&&u.d.ws.length&&!u.tgt&&u.order==='idle'&&u.d.mv!=='S'&&!u.d.jet)orderMove(u,A.alarm.x+(R()-.5)*40,A.alarm.y+(R()-.5)*40,'amove');
  if(G.time>=peaceT())aiAbil(tm);
  // Atomschlag
- for(const b of my)if(b.type==='silo'){const want=T.res.hbomb?'sundial':R()<.5?'tsar':'nuke';if(!b.wh||(b.wh!==want&&b.charge<.05))setWarhead(tm,b,want)}
+ for(const b of my)if(b.type==='silo'){const want=T.res.hbomb?'sundial':'nuke';if(!b.wh||b.wh==='tsar'||(b.wh!==want&&b.charge<.05))setWarhead(tm,b,want)}
  for(const b of my)if(b.type==='silo'&&b.charge>=1&&foes.length&&G.time>=peaceT()){let best=null,bs=0;for(const f of foes){let s=0;for(const o of foes)if(o.team===f.team&&hyp(o.x-f.x,o.y-f.y)<whOf(b).r*TILE)s+=o.d.cost;if(s>bs){bs=s;best=f}}if(best)launchNuke(tm,b,best.x+(R()-.5)*40,best.y+(R()-.5)*40)}}
 function aiCoast(tm,hq){const T=G.teams[tm];if(T&&T.aist&&T.aist.coast!==null)return T.aist.coast;let best=null,bd=1e9;for(let y=-14;y<=14;y++)for(let x=-14;x<=14;x++){const tx=Math.floor(hq.x/TILE)+x,ty=Math.floor(hq.y/TILE)+y;if(!inb(tx,ty)||!passS[ty*MW+tx]||terr[ty*MW+tx]===T_BRIDGE)continue;const d=hyp(x,y);if(d<bd){bd=d;best={x:tx,y:ty}}}if(T&&T.aist)T.aist.coast=best;return best}
 // Angreifer suchen sich neue Ziele
