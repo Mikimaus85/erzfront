@@ -17,7 +17,7 @@ function r3On(){if(S.r3d===false||!G)return false;if(!r3Init()||R3.lost)return f
 function r3Hide(){if(R3.el&&R3.el.style.display!=='none')R3.el.style.display='none'}
 function r3Init(){if(R3.tried)return R3.ok;R3.tried=true;
  try{if(typeof THREE==='undefined')throw new Error('THREE fehlt');const el=document.createElement('canvas');el.id='cv3';el.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none';cv.parentNode.insertBefore(el,cv);
-  THREE.ColorManagement.legacyMode=false;const rd=new THREE.WebGLRenderer({canvas:el,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=.9;rd.setClearColor(0x06090c,1);rd.shadowMap.type=THREE.PCFShadowMap;
+  THREE.ColorManagement.legacyMode=false;const rd=new THREE.WebGLRenderer({canvas:el,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=.9;rd.setClearColor(0x06090c,1);rd.shadowMap.type=THREE.PCFShadowMap;
   el.addEventListener('webglcontextlost',e=>{e.preventDefault();R3.lost=true},false);el.addEventListener('webglcontextrestored',()=>{R3.lost=false;R3.map=null},false);
   R3.rd=rd;R3.el=el;const sc=R3.scene=new THREE.Scene();R3.cam=new THREE.OrthographicCamera(-1,1,1,-1,1,6000);
   R3.hemi=new THREE.HemisphereLight(0xdfe9ff,0x4a4234,.5);sc.add(R3.hemi);const sun=R3.sun=new THREE.DirectionalLight(0xffe6c4,1.55);sc.add(sun);sc.add(sun.target);
@@ -42,9 +42,9 @@ function r3Base(k){if(R3BASE[k])return R3BASE[k];let g;
 const _c3=typeof THREE!=='undefined'?new THREE.Color():null;
 // Realistische Tarnfarben: Teamfarbe nur als Anteil, dazu klare Teammarkierung
 const _cA=typeof THREE!=='undefined'?new THREE.Color():null,_cB=typeof THREE!=='undefined'?new THREE.Color():null,R3MIX={};
-function r3Camo(){const c=G&&G.opts&&G.opts.climate;return c==='desert'?[0xa8946a,0x7c6c4c]:c==='arctic'||c==='snow'?[0xb9bec2,0x8a9095]:[0x5a6044,0x3e4330]}
+function r3Camo(){const c=G&&G.opts&&G.opts.climate;return c==='desert'?[0xa8946a,0x7c6c4c]:c==='arctic'||c==='snow'?[0xb9bec2,0x8a9095]:[0x737a58,0x50563e]}
 function r3Mix(base,tc,w){const k=base+'|'+tc+'|'+w;if(R3MIX[k])return R3MIX[k];_cA.set(base);_cB.set(tc);_cA.lerp(_cB,w);return R3MIX[k]='#'+_cA.getHexString()}
-function r3Col(cl,T){const md=R3.cmode;if(md==='u'){const cm=r3Camo();if(cl==='T')return r3Mix(cm[0],T.m,.17);if(cl==='D')return r3Mix(cm[1],T.d,.17);if(cl==='L'||cl==='P')return T.m}
+function r3Col(cl,T){const md=R3.cmode;if(md==='u'){const cm=r3Camo();if(cl==='T')return r3Mix(cm[0],T.m,.26);if(cl==='D')return r3Mix(cm[1],T.d,.26);if(cl==='L'||cl==='P')return T.m}
  else if(md==='i'){if(cl==='T')return r3Mix(r3Camo()[0],T.m,.35);if(cl==='D'||cl==='L'||cl==='P')return T.m}
  else if(md==='b'){if(cl==='T')return r3Mix(0x9a978c,T.m,.5);if(cl==='D')return r3Mix(0x6c6a62,T.d,.45);if(cl==='L'||cl==='P')return T.l}
  if(cl==='T'||cl==='P')return T.m;if(cl==='D')return T.d;if(cl==='L')return T.l;return cl}

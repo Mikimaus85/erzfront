@@ -8,7 +8,7 @@ function render(){const c=ctx,z=G.cam.z,k=DPR*z;R3D=r3On();c.setTransform(1,0,0,
  if(!R3D&&x1>x0&&y1>y0)c.drawImage(terrainCv,x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS,x0,y0,x1-x0,y1-y0);
  // Wasserglitzern
  const tx0=Math.max(0,Math.floor(x0/TILE)-1),ty0=Math.max(0,Math.floor(y0/TILE)-1),tx1=Math.min(MW-1,Math.ceil(x1/TILE)),ty1=Math.min(MH-1,Math.ceil(y1/TILE));
- if(S.gfx!=='low'){c.strokeStyle='rgba(220,245,255,.18)';c.lineWidth=1;c.beginPath();for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=y*MW+x;if(terr[i]>T_SHAL)continue;const h=hash2(x,y);if(h>.35)continue;const ph=(G.time*.6+h*10)%3;if(ph>1.2)continue;const px=x*TILE+h*20+ph*4,py=y*TILE+hash2(y,x)*28;c.moveTo(px,py);c.lineTo(px+6+ph*3,py)}c.stroke()}
+ if(S.gfx!=='low'&&!(typeof r4On==='function'&&r4On())){c.strokeStyle='rgba(220,245,255,.18)';c.lineWidth=1;c.beginPath();for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=y*MW+x;if(terr[i]>T_SHAL)continue;const h=hash2(x,y);if(h>.35)continue;const ph=(G.time*.6+h*10)%3;if(ph>1.2)continue;const px=x*TILE+h*20+ph*4,py=y*TILE+hash2(y,x)*28;c.moveTo(px,py);c.lineTo(px+6+ph*3,py)}c.stroke()}
  // Erz
  if(!R3D){const pulse=.55+Math.sin(G.time*2.2)*.2;c.globalCompositeOperation='lighter';c.globalAlpha=pulse;for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const a=ore[y*MW+x];if(a>0){const s=a>200?60:44;c.drawImage(SPR.orb,x*TILE+16-s/2,y*TILE+16-s/2,s,s)}}c.globalAlpha=1;c.globalCompositeOperation='source-over'}
  for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const a=ore[y*MW+x];if(a>0){const l=a>400?3:a>250?2:a>110?1:0;c.drawImage(oreSpr[((hash2(x,y)*4)|0)][l],x*TILE-4,y*TILE-4,40,40)}}
@@ -25,7 +25,7 @@ function render(){const c=ctx,z=G.cam.z,k=DPR*z;R3D=r3On();c.setTransform(1,0,0,
  drawFauna(c);
  G.units.sort((a,b)=>a.y-b.y);
  for(const u of G.units){if(u.d.mv==='A')continue;if(!onScreen(u.x,u.y,50))continue;if(!isVis(u))continue;if(R3D)unitOv(c,u);else drawUnit(c,u);chev(c,u)}
- for(const p of G.projs){if(!onScreen(p.x,p.y,60))continue;
+ if(!(typeof r4On==='function'&&r4On()))for(const p of G.projs){if(!onScreen(p.x,p.y,60))continue;
   if(p.k==='arc'||p.k==='bomb'){const hh=p.k==='bomb'?(1-p.t)*p.h:Math.sin(PI*p.t)*p.h;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(p.x,p.y,3,1.6,0,0,7);c.fill();c.globalCompositeOperation='lighter';c.drawImage(SPR.fire,p.x-6,p.y-hh-6,12,12);c.globalCompositeOperation='source-over'}
   else if(p.k==='rk'||p.k==='cr'){c.save();c.translate(p.x,p.y);c.rotate(p.a||0);c.fillStyle='#ddd';c.fillRect(-4,-1,p.k==='cr'?10:7,2);c.globalCompositeOperation='lighter';c.drawImage(SPR.fire,-12,-5,10,10);c.restore()}
   else if(p.k==='torp'){c.strokeStyle='rgba(230,250,255,.6)';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-Math.cos(p.a)*14,p.y-Math.sin(p.a)*14);c.stroke()}
