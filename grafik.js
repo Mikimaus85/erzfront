@@ -148,7 +148,7 @@ function r4RT(w,h){if(R4.rt&&R4.rw===w&&R4.rh===h)return;R4.rw=w;R4.rh=h;for(con
 function r4Pass(m,dst){R4.fsM.material=m;R3.rd.setRenderTarget(dst);R3.rd.render(R4.fsS,R4.fsCam)}
 function r4Render(cam){const rd=R3.rd;if(!R4.hdr){rd.render(R3.scene,cam);return}
  const W=Math.max(2,Math.round(vw*R3.pr)),H=Math.max(2,Math.round(vh*R3.pr));r4RT(W,H);const tm=rd.toneMapping;rd.toneMapping=THREE.NoToneMapping;rd.info.autoReset=false;rd.info.reset();rd.setRenderTarget(R4.rt);rd.clear();rd.render(R3.scene,cam);const au=rd.shadowMap.autoUpdate;rd.shadowMap.autoUpdate=false;
- const bl=r4q().bloom;if(bl){const B=R4.mB.uniforms,Q=R4.mG.uniforms,g=(s,d,x,y)=>{Q.t.value=s.texture;Q.p.value.set(x/s.width,y/s.height);r4Pass(R4.mG,d)};B.t.value=R4.rt.texture;B.p.value.set(1/W,1/H);r4Pass(R4.mB,R4.b1);g(R4.b1,R4.b1b,1,0);g(R4.b1b,R4.b1,0,1);g(R4.b1,R4.b2,1.5,0);g(R4.b2,R4.b2b,0,1.3);g(R4.b2b,R4.b2,1.6,0);g(R4.b2,R4.b2b,0,1.6);g(R4.b2b,R4.b2,1,0)}
+ const bl=AG.tier>1?0:r4q().bloom;if(bl){const B=R4.mB.uniforms,Q=R4.mG.uniforms,g=(s,d,x,y)=>{Q.t.value=s.texture;Q.p.value.set(x/s.width,y/s.height);r4Pass(R4.mG,d)};B.t.value=R4.rt.texture;B.p.value.set(1/W,1/H);r4Pass(R4.mB,R4.b1);g(R4.b1,R4.b1b,1,0);g(R4.b1b,R4.b1,0,1);g(R4.b1,R4.b2,1.5,0);g(R4.b2,R4.b2b,0,1.3);g(R4.b2b,R4.b2,1.6,0);g(R4.b2,R4.b2b,0,1.6);g(R4.b2b,R4.b2,1,0)}
  const C=R4.mC.uniforms;C.t.value=R4.rt.texture;C.b1.value=R4.b1.texture;C.b2.value=R4.b2.texture;C.bl.value=bl;C.p.value.set(1/W,1/H);r4Pass(R4.mC,null);rd.shadowMap.autoUpdate=au;rd.toneMapping=tm}
 // ---------- Partikel ----------
 const FX4={smoke:0,fire:1,flash:2,dust:3,spark:4,ring:5,muzzle:6,tracer:7,splash:8,orb:9,shadow:10,wake:11,glow:12,box:13};
@@ -199,7 +199,7 @@ function r4Fx(){const F=R4.fx,D=R4.fg,me=grpBit(G.me);
   else{const a=p.a!==undefined?p.a:p.vx!==undefined?Math.atan2(p.vy,p.vx):0;F.put(p.x,h,p.y,a,6,.9,7,1,9,5.6,2.2,1);F.put(p.x,h,p.y,0,5,5,2,1,3.4,1.8,.6,.8)}}
  // Mündungsfeuer
  const mz=(x,y,h,a,s)=>{const c=Math.cos(a),n=Math.sin(a);F.put(x+c*7*s,h,y+n*7*s,a,8.5*s,5*s,6,1,1,1,1,1);F.put(x,h,y,0,9*s,9*s,2,1,3.4,1.8,.6,.6);D.put(x,h-7,y,0,34*s,34*s,12,1,1.3,.65,.2,.75)};
- for(const u of G.units){if(!(u.flash>0)||!onScreen(u.x,u.y,60)||!isVis(u))continue;const inf=u.d.cls==='inf',a=u.ta!=null?u.ta:u.a,bl=inf?11:(u.d.ws[0]&&u.d.ws[0].bl||10)+3,h=(u.d.mv==='A'?(u.alt||0)*R3AH:0)+Math.max(0,r3H(u.x,u.y))+(inf?10:u.type==='heavy'?13:10.5);mz(u.x+Math.cos(a)*bl,u.y+Math.sin(a)*bl,h,a,inf?.42:u.type==='heavy'?1.25:1)}
+ for(const u of G.units){if(!(u.flash>0)||!onScreen(u.x,u.y,60)||!isVis(u))continue;const inf=u.d.cls==='inf',a=inf?u.a:u.ta!=null?u.ta:u.a;if(inf&&u._sq){sqMuzzle(u,mz);continue}const bl=inf?11:(u.d.ws[0]&&u.d.ws[0].bl||10)+3,h=(u.d.mv==='A'?(u.alt||0)*R3AH:0)+Math.max(0,r3H(u.x,u.y))+(inf?10:u.type==='heavy'?13:10.5);mz(u.x+Math.cos(a)*bl,u.y+Math.sin(a)*bl,h,a,inf?.42:u.type==='heavy'?1.25:1)}
  for(const b of G.blds){if(!(b.flash>0)||b.type==='tesla'||(!allyOfMe(b.team)&&!(b.seen&me))||!onScreen(b.x,b.y,80))continue;const a=b.ta||0,r=b.w*TILE*.5+6;mz(b.x+Math.cos(a)*r,b.y+Math.sin(a)*r,Math.max(0,r3H(b.x,b.y))+(b.type==='flakt'?22:b.type==='mg'?8.5:11),a,b.type==='mg'?.5:1)}
  // Atomraketen als Modell
  for(const n of G.nukes){const W=WHD[n.wh||'nuke'];if(W&&W.drop)continue}

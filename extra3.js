@@ -66,7 +66,7 @@ function kamiBoom(u){if(u.dead)return;const dmg=u.d.boom*srcMult(u,{wp:'bomb'});
 
 // ----- Neutrale Parteien -----
 const CITY_NAMES=['Novi Grad','Bergheim','Kamenica','Riverton','Lindau','Belo Polje','Hafenstadt','Dubrava','Sveti Ilija','Westfeld','Zelengrad','Ostburg','Port Mira','Valjevac','Eichental','Sunvale','Morava','Altdorf'];
-function addNeutralTeams(o){for(let i=4;i<8;i++)TEAMCOL[i]={m:'#b56cff',d:'#4f2688',l:'#e2c6ff'};for(const k in sprCache)delete sprCache[k];
+function addNeutralTeams(o){resetTC();for(const k in sprCache)delete sprCache[k];
  G.civT=G.rebT=-1;G.nz=null;G.ppl=[];G.bolts=[];const nm=o.neut||'all';if(nm==='off')return;
  const add=(nation,col,grp)=>{const i=G.teams.length;G.teams.push(mkTeam(i,{nation,col:i,grp,ai:false,cr:0}));const T=G.teams[i];T.alive=false;T.neut=1;TEAMCOL[i]=col;return i};
  G.civT=add('civ',CIVCOL,8);if(nm==='all'&&o.mode!=='survival')G.rebT=add('reb',REBCOL,9);
@@ -114,7 +114,7 @@ function neutTick(dt){if(!G.nz||(G.net&&!G.net.host))return;const Z=G.nz;Z.acc+=
   if(gs.size===1){const tm=ts.sort((a,b)=>pres[b]-pres[a])[0],own=c.owner>=0&&G.teams[c.owner].grp===G.teams[tm].grp;
    if(own)c.prog=Math.min(1,c.prog+st/8);
    else{c.prog-=st/8;if(c.prog<=0){const old=c.owner;c.prog=0;if(tm===G.rebT){c.owner=-1;if(old>=0)notify(old,'cityLost',{cls:'w',args:[CITY_NAMES[c.ni]],cool:5})}else{c.owner=tm;c.prog=.05;notify(tm,'cityWon',{cls:'g',args:[CITY_NAMES[c.ni]],voice:'v.cpwin',cool:3});if(old>=0)notify(old,'cityLost',{cls:'w',args:[CITY_NAMES[c.ni]],voice:'v.cplost',cool:5})}}}}
-  if(c.owner>=0&&c.prog>=1)G.teams[c.owner].cr+=4*c.alive/Math.max(1,c.n0)*st}
+  if(c.owner>=0&&c.prog>=1&&G.mode!=='front')G.teams[c.owner].cr+=4*c.alive/Math.max(1,c.n0)*st}
  if(G.rebT<0)return;const RT=G.rebT,reb=G.units.filter(u=>u.team===RT&&!u.dead),cap={easy:7,normal:11,hard:15}[G.diff]||11;
  Z.camps=Z.camps.filter(k=>{const b=ents.get(k.id);return b&&!b.dead});
  for(const k of Z.camps){const b=ents.get(k.id);k.t-=st;if(k.t>0||G.time<Math.max(Z.first,peaceT()))continue;k.t=({easy:125,normal:95,hard:72}[G.diff]||95)*(.8+R()*.4);if(reb.length>=cap)continue;

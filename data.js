@@ -1,7 +1,7 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,VERSION='5.0.0';
-const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];
+const TILE=32,STEP=1/60,ZMAX=7,VERSION='6.2.0';
+const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#ff6fcf',d:'#8a2668',l:'#ffc6ec'},{m:'#22d3cf',d:'#0d6664',l:'#b4f7f5'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];const TEAMCOL0=TEAMCOL.slice(),MAXTM=6;function resetTC(){for(let i=0;i<8;i++)TEAMCOL[i]=TEAMCOL0[i]}
 const CIVCOL={m:'#d9d1bf',d:'#7e7564',l:'#f6f1e4'},REBCOL={m:'#6b5e4c',d:'#2a241c',l:'#b9a98d'};
 
 // Nationen: mod = Spielwerte-Multiplikatoren; tank/jet/heli = Typenbezeichnungen
@@ -27,10 +27,10 @@ const NAT={
 
 // Einheiten. cls: inf/light/heavy/air/ship/sub · mv: L(and)/A(ir)/S(ee) · tg: g=Boden s=Schiffe u=U-Boote a=Luft
 const UT={
- rifle:{cls:'inf',mv:'L',hp:100,spd:40,sight:6,wp:'mg',dmg:11,rof:.75,rng:4.5,tg:'gs',cost:100,time:5,src:'barracks',r:5,bl:8,tier:1},
- gren:{cls:'inf',mv:'L',hp:110,spd:36,sight:6,wp:'gren',dmg:30,rof:1.9,rng:5,splash:26,tg:'gs',cost:200,time:6,src:'barracks',r:5,bl:7,tier:1},
- rocket:{cls:'inf',mv:'L',hp:90,spd:35,sight:6,wp:'rocket',dmg:40,rof:2.2,rng:6,tg:'gsa',cost:300,time:8,src:'barracks',r:5,bl:8,tier:1},
- sniper:{cls:'inf',mv:'L',hp:80,spd:38,sight:9.5,wp:'snipe',dmg:80,rof:2.6,rng:9,tg:'g',cost:500,time:10,src:'barracks',r:5,bl:10,tier:2},
+ rifle:{cls:'inf',mv:'L',hp:125,spd:40,sight:6,wp:'mg',dmg:11,rof:.75,rng:4.5,tg:'gs',cost:100,time:5,src:'barracks',r:10,bl:8,tier:1},
+ gren:{cls:'inf',mv:'L',hp:138,spd:36,sight:6,wp:'gren',dmg:30,rof:1.9,rng:5,splash:26,tg:'gs',cost:200,time:6,src:'barracks',r:10,bl:7,tier:1},
+ rocket:{cls:'inf',mv:'L',hp:112,spd:35,sight:6,wp:'rocket',dmg:40,rof:2.2,rng:6,tg:'gsa',cost:300,time:8,src:'barracks',r:10,bl:8,tier:1},
+ sniper:{cls:'inf',mv:'L',hp:100,spd:38,sight:9.5,wp:'snipe',dmg:80,rof:2.6,rng:9,tg:'g',cost:500,time:10,src:'barracks',r:10,bl:10,tier:2},
  harv:{cls:'heavy',mv:'L',hp:900,spd:44,sight:5,cost:1200,time:14,src:'factory',r:14,tier:1},
  scout:{cls:'light',mv:'L',hp:180,spd:105,sight:9,wp:'mg',dmg:9,rof:.32,rng:4.5,tg:'gs',cost:400,time:7,src:'factory',r:10,bl:10,tier:1},
  tank:{cls:'heavy',mv:'L',tank:1,hp:480,spd:56,sight:6.5,wp:'cannon',dmg:44,rof:1.6,rng:5.5,tg:'gs',cost:700,time:10,src:'factory',r:12,bl:18,tier:1},
@@ -44,7 +44,7 @@ const UT={
  boat:{cls:'ship',mv:'S',hp:320,spd:85,sight:8,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',cost:500,time:8,src:'shipyard',r:12,bl:10,tier:1},
  destroyer:{cls:'ship',mv:'S',hp:950,spd:60,sight:9,detect:6,ws:[{wp:'naval',dmg:45,rof:1.4,rng:7.5,tg:'gsa',bl:14},{wp:'depth',dmg:60,rof:2,rng:4,tg:'u',bl:0}],cost:1600,time:18,src:'shipyard',r:16,tier:2},
  sub:{cls:'sub',mv:'S',stealth:1,detect:4,hp:520,spd:54,sight:7,wp:'torp',dmg:130,rof:3,rng:6.5,tg:'su',cost:1300,time:16,src:'shipyard',r:13,bl:12,tier:2},
- para:{cls:'inf',mv:'L',hp:140,spd:44,sight:7,ws:[{wp:'mg',dmg:14,rof:.6,rng:5,tg:'gs',bl:8},{wp:'rocket',dmg:34,rof:3,rng:5.5,tg:'gsa',bl:8}],cost:350,time:7,src:'barracks',r:5,req:'airfield',tier:2,chute:1},
+ para:{cls:'inf',mv:'L',hp:175,spd:44,sight:7,ws:[{wp:'mg',dmg:14,rof:.6,rng:5,tg:'gs',bl:8},{wp:'rocket',dmg:34,rof:3,rng:5.5,tg:'gsa',bl:8}],cost:350,time:7,src:'barracks',r:10,req:'airfield',tier:2,chute:1},
  ssbn:{cls:'sub',mv:'S',stealth:1,detect:4,hp:950,spd:48,sight:7,wp:'torp',dmg:110,rof:3.5,rng:6,tg:'su',cost:3000,time:28,src:'shipyard',r:16,bl:14,tier:3,needRes:'nuke',tnuke:1},
  lcu:{cls:'ship',mv:'S',hp:650,spd:72,sight:7,cap:{v:2,i:8},cost:900,time:10,src:'shipyard',r:16,tier:1},
  lhd:{cls:'ship',mv:'S',hp:1700,spd:62,sight:9,wp:'mg',dmg:14,rof:.3,rng:5.5,tg:'gsa',bl:10,cap:{v:4,i:16},cost:2200,time:20,src:'shipyard',r:24,tier:2},

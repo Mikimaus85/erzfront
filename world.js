@@ -35,22 +35,23 @@ function genWorld(o){
  const climate=o.climate;WL=climate==='islands'?.44:climate==='arctic'?.33:.35;const SL=WL+SL_OFF;
  // Startpunkte deterministisch aus Seed
  const c=Math.round(MW*.16),BL={x:c,y:MH-1-c},TR={x:MW-1-c,y:c},TL={x:c,y:c},BR={x:MW-1-c,y:MH-1-c};
- let starts;if(o.mode==='survival')starts=[{x:MW>>1,y:MH>>1}];else if(o.n===2)starts=rng()<.5?[BL,TR]:[TL,BR];else if(o.n===3)starts=[BL,TR,TL];else starts=[BL,TR,TL,BR];
+ let starts;if(o.mode==='survival')starts=[{x:MW>>1,y:MH>>1}];else if(o.n===2)starts=rng()<.5?[BL,TR]:[TL,BR];else if(o.n===3)starts=[BL,TR,TL];else if(o.n>4){const my=MH>>1,ML={x:c,y:my},MR={x:MW-1-c,y:my};starts=o.n===5?[BL,ML,TL,TR,BR]:[BL,ML,TL,TR,MR,BR]}else starts=[BL,TR,TL,BR];
  const ctr={x:MW/2,y:MH/2};
  // Straßen
  const roads=[];const wig=(a,b)=>{const m={x:clamp((a.x+b.x)/2+(rng()-.5)*MW*.25,8,MW-8),y:clamp((a.y+b.y)/2+(rng()-.5)*MH*.25,8,MH-8)};roads.push([a,m,b])};
- if(starts.length>1){for(let i=0;i<starts.length;i++)wig(starts[i],starts[(i+1)%starts.length]);for(const s of starts)wig(s,ctr)}
+ if(starts.length>1){for(let i=0;i<starts.length;i++)wig(starts[i],starts[(i+1)%starts.length]);for(const s of starts)if(starts.length<5||Math.abs(s.y-MH/2)<3||starts.length===5&&s.x>MW/2)wig(s,ctr)}
  else for(const e of[{x:MW/2,y:1},{x:MW/2,y:MH-2},{x:1,y:MH/2},{x:MW-2,y:MH/2}])wig(starts[0],e);
  // Kontrollpunkte
- let cps=[];if(o.mode==='domination'||o.mode==='hold'||o.mode==='mission'){cps=starts.length<=2?[ctr,{x:MW*.3,y:MH*.3},{x:MW*.7,y:MH*.7}]:[ctr,{x:MW*.5,y:MH*.24},{x:MW*.5,y:MH*.76}];if(starts.length<=2&&starts[0]===TL)cps=[ctr,{x:MW*.7,y:MH*.3},{x:MW*.3,y:MH*.7}];for(const p of cps)if(p!==ctr)roads.push([p,ctr])}
+ let cps=[];if(o.mode==='front'){const a=starts[0],b=starts[1],w=k=>({x:Math.round(a.x+(b.x-a.x)*k),y:Math.round(a.y+(b.y-a.y)*k)});cps=starts.length===2?[w(.26),{x:MW*(starts[0]===TL?.72:.28),y:MH*.28},ctr,{x:MW*(starts[0]===TL?.28:.72),y:MH*.72},w(.74)]:starts.length>4?[ctr,{x:MW*.5,y:MH*.2},{x:MW*.5,y:MH*.8},{x:MW*.37,y:MH*.34},{x:MW*.63,y:MH*.66}]:[ctr,{x:MW*.5,y:MH*.22},{x:MW*.5,y:MH*.78},{x:MW*.24,y:MH*.5},{x:MW*.76,y:MH*.5}];for(const p of cps)if(p!==ctr)roads.push([p,ctr])}
+ if(o.mode==='domination'||o.mode==='hold'||o.mode==='mission'){cps=starts.length<=2?[ctr,{x:MW*.3,y:MH*.3},{x:MW*.7,y:MH*.7}]:[ctr,{x:MW*.5,y:MH*.24},{x:MW*.5,y:MH*.76}];if(starts.length<=2&&starts[0]===TL)cps=[ctr,{x:MW*.7,y:MH*.3},{x:MW*.3,y:MH*.7}];for(const p of cps)if(p!==ctr)roads.push([p,ctr])}
  const segs=[];for(const pl of roads)for(let i=0;i<pl.length-1;i++)segs.push([pl[i],pl[i+1]]);
  // Buchten an den Basen
- const bays=[];for(const s of starts){if(o.mode==='survival')continue;const ex=s.x<MW/2?-1:1,ey=s.y<MH/2?-1:1;const horiz=rng()<.5;const b={x:s.x+(horiz?ex*9.5:ex*2),y:s.y+(horiz?ey*2:ey*9.5)};const e={x:horiz?(ex<0?-2:MW+1):b.x,y:horiz?b.y:(ey<0?-2:MH+1)};bays.push([b,e])}
+ const bays=[];for(const s of starts){if(o.mode==='survival')continue;const ex=s.x<MW/2?-1:1,ey=s.y<MH/2?-1:1;const horiz=rng()<.5||Math.abs(s.y-MH/2)<3;const b={x:s.x+(horiz?ex*9.5:ex*2),y:s.y+(horiz?ey*2:ey*9.5)};const e={x:horiz?(ex<0?-2:MW+1):b.x,y:horiz?b.y:(ey<0?-2:MH+1)};bays.push([b,e])}
  // Fluss (Überleben)
  const rivers=[];riverPts=[];if(o.mode==='survival'){const a=rng()*PI*2,b={x:ctr.x+Math.cos(a)*8,y:ctr.y+Math.sin(a)*8},e={x:ctr.x+Math.cos(a)*MW,y:ctr.y+Math.sin(a)*MH},m={x:(b.x+e.x)/2+(rng()-.5)*12,y:(b.y+e.y)/2+(rng()-.5)*12};rivers.push([b,m],[m,e])}
  // Fluss quer über die Karte (mit Furt) und Hochgebirge mit Pass
  const fords=[],mtns=[];
- if(o.mode!=='survival'&&climate!=='islands'){let A,B;if(starts.length===2){const tlbr=starts.some(s=>s===TL);A=tlbr?{x:MW+1,y:-1}:{x:-1,y:-1};B=tlbr?{x:-1,y:MH+1}:{x:MW+1,y:MH+1}}else{A={x:-2,y:MH*(.45+rng()*.1)};B={x:MW+1,y:MH*(.45+rng()*.1)}}
+ if(o.mode!=='survival'&&climate!=='islands'){let A,B;if(starts.length===2){const tlbr=starts.some(s=>s===TL);A=tlbr?{x:MW+1,y:-1}:{x:-1,y:-1};B=tlbr?{x:-1,y:MH+1}:{x:MW+1,y:MH+1}}else if(starts.length>4){A={x:MW*(.45+rng()*.1),y:-2};B={x:MW*(.45+rng()*.1),y:MH+1}}else{A={x:-2,y:MH*(.45+rng()*.1)};B={x:MW+1,y:MH*(.45+rng()*.1)}}
   const nx=-(B.y-A.y),ny=B.x-A.x,nl=hyp(nx,ny);let prev=A;const pts=[A];for(let k=1;k<4;k++){const f=k/4,w=(rng()-.5)*MW*.16;pts.push({x:lerp(A.x,B.x,f)+nx/nl*w,y:lerp(A.y,B.y,f)+ny/nl*w})}pts.push(B);
   for(let k=0;k<pts.length-1;k++)rivers.push([pts[k],pts[k+1]]);riverPts=pts;const fk=rng()<.5?1:2;fords.push({x:lerp(pts[fk].x,pts[fk+1].x,.5),y:lerp(pts[fk].y,pts[fk+1].y,.5)});
   const nm=o.mtn===false?0:MW>=100?2:1;for(let m=0,tr=0;m<nm&&tr<400;tr++){const L=MW*(.3+rng()*.12),a=rng()*PI,cx=MW*(.2+rng()*.6),cy=MH*(.2+rng()*.6),p={x:cx-Math.cos(a)*L/2,y:cy-Math.sin(a)*L/2},q={x:cx+Math.cos(a)*L/2,y:cy+Math.sin(a)*L/2};let ok=true;
@@ -73,7 +74,7 @@ function genWorld(o){
   for(const mm of mtns){const vx=mm.q.x-mm.p.x,vy=mm.q.y-mm.p.y,ll=vx*vx+vy*vy,tt=clamp(((tx-mm.p.x)*vx+(ty-mm.p.y)*vy)/ll,0,1),ds=hyp(tx-(mm.p.x+vx*tt),ty-(mm.p.y+vy*tt)),w=2.8+N3(tx*.3+90,ty*.3+90)*1.6,end=sm(tt/.14)*sm((1-tt)/.14),ps=Math.abs(tt-mm.pass)*mm.L<1.8?.12:1;
    const kb=sm(1-ds/w),k=kb*kb*end*ps,k2=sm(1-ds/(w+3))*end*.65,rn=N4(tx*.55+7,ty*.55+3),rid=1-Math.abs(rn*2-1),peak=RL+.03+rid*.24*(.4+.6*kb)+(N3(tx*1.3,ty*1.3)-.5)*.05;h=Math.max(h,lerp(h,HL+.03,k2));h=Math.max(h,lerp(h,peak,k))}
   for(const f of flat){const d=hyp(tx-f.x,ty-f.y);const k=sm((f.r+2-d)/2);h=h+(.52-h)*k}
-  let dm=1e9;for(const sg of segs){const d=distSeg(tx,ty,sg[0],sg[1]);if(d<dm)dm=d}RD[i]=dm;
+  let dm=1e9;for(const sg of segs){if(sg.hl===undefined){sg.mx=(sg[0].x+sg[1].x)/2;sg.my=(sg[0].y+sg[1].y)/2;sg.hl=hyp(sg[1].x-sg[0].x,sg[1].y-sg[0].y)/2}const qx=tx-sg.mx,qy=ty-sg.my,qr=dm+sg.hl+.01;if(qx*qx+qy*qy>qr*qr)continue;const d=distSeg(tx,ty,sg[0],sg[1]);if(d<dm)dm=d}RD[i]=dm;
   const fr=sm((2.6-dm)/1.2)*.93;if(h>=WL+.005)h=Math.max(h+(.5-h)*fr,WL+.04*fr);
   H[i]=h;let m=fbm(N2,tx/20,ty/20,2);
   let tp;const nz=(fbm(N4,tx/13,ty/13,2)-.5);

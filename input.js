@@ -3,7 +3,7 @@
 const ptrs=new Map();let gest=null,lpT=null,vRect={left:0,top:0},lastTap={t:0,type:''};
 function s2w(sx,sy){const w=s2wF(sx,sy);if(R3D){const z=G.cam.z,cy=G.cam.y+vh/z/2;for(let i=0;i<2;i++){const h=Math.max(0,r3H(w.x,w.y));w.y=cy+(sy-vh/2+h*z*R3C)/(z*R3K)}}return w}
 function selectUnits(list){G.sel=list.filter(u=>u.team===G.me&&!u.dead);G.selB=null;closeCtx();G.infoDirty=true}
-function pick(wx,wy,tol){let best=null,bd=1e9;for(const u of G.units){if(!isVis(u))continue;const ay=(u.alt||0)*.25,d=hyp(u.x-wx,u.y-ay-wy)-(u.d.cls==='inf'?7:u.d.r);if(d<tol&&d<bd){bd=d;best=u}}if(best)return best;const me=grpBit(G.me);
+function pick(wx,wy,tol){let best=null,bd=1e9;for(const u of G.units){if(!isVis(u))continue;const ay=(u.alt||0)*.25,d=hyp(u.x-wx,u.y-ay-wy)-(u.d.cls==='inf'?13:u.d.r);if(d<tol&&d<bd){bd=d;best=u}}if(best)return best;const me=grpBit(G.me);
  for(const b of G.blds){if(!allyOfMe(b.team)&&!(b.seen&me))continue;if(wx>=b.tx*TILE-tol/2&&wx<=(b.tx+b.w)*TILE+tol/2&&wy>=b.ty*TILE-tol/2-12&&wy<=(b.ty+b.h)*TILE+tol/2)return b}return null}
 const ids=l=>l.map(u=>u.id);
 function tap(sx,sy,mouse,shift){const w=s2w(sx,sy);AU.unlock();
@@ -43,7 +43,7 @@ function initInput(){
   if(G.place&&!mouse){const w=s2w(p.x,p.y),d=BT[G.place.type],gx=(G.place.tx+d.w/2)*TILE,gy=(G.place.ty+d.h/2)*TILE;if(Math.abs(w.x-gx)<(d.w/2+1)*TILE&&Math.abs(w.y-gy)<(d.h/2+1)*TILE){gest.type='ghost';gest.ox=gx-w.x;gest.oy=gy-w.y}return}
   if(G.boxMode&&!mouse){gest.type='box';return}if(!mouse&&!G.place&&!G.aimNuke&&!G.aimAbil&&!G.pingMode)lpT=setTimeout(()=>{if(gest&&gest.type==='pending'){gest.type='box';if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}},380)});
  cv.addEventListener('pointermove',e=>{if(!G)return;const p=lp(e);if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){if(G.place){const w=s2w(p.x,p.y);setGhost(w.x,w.y)}if(G.aimNuke||G.aimAbil)G.aimPt=s2w(p.x,p.y)}return}ptrs.set(e.pointerId,p);if(!gest)return;
-  if(gest.type==='pinch'){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],d=hyp(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},z=clamp(gest.z0*d/gest.d0,zMin(),2.4),w0=gest.w0;G.cam.z=z;camAnchor(w0.x,w0.y,m.x,m.y);clampCam();return}
+  if(gest.type==='pinch'){if(ptrs.size<2)return;const[a,b]=[...ptrs.values()],d=hyp(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},z=clamp(gest.z0*d/gest.d0,zMin(),ZMAX),w0=gest.w0;G.cam.z=z;camAnchor(w0.x,w0.y,m.x,m.y);clampCam();return}
   const mv=hyp(p.x-gest.sx,p.y-gest.sy);if(gest.type==='pending'&&mv>9){clearTimeout(lpT);gest.type=gest.mouse?(G.place?'none':'box'):'pan'}
   if(gest.type==='pan'){G.cam.x-=(p.x-gest.lx)/G.cam.z;G.cam.y-=(p.y-gest.ly)/(G.cam.z*pk());clampCam()}else if(gest.type==='ghost'){const w=s2w(p.x,p.y);setGhost(w.x+gest.ox,w.y+gest.oy)}
   if(G.place&&gest.mouse){const w=s2w(p.x,p.y);setGhost(w.x,w.y)}gest.lx=p.x;gest.ly=p.y});
@@ -52,7 +52,7 @@ function initInput(){
   if(!cancel){const mv=hyp(gest.lx-gest.sx,gest.ly-gest.sy);if(gest.type==='pending')tap(gest.sx,gest.sy,gest.mouse,gest.shift);else if(gest.type==='box'){if(mv<9)tap(gest.sx,gest.sy,gest.mouse,gest.shift);else boxSelect(gest.sx,gest.sy,gest.lx,gest.ly)}}gest=null};
  cv.addEventListener('pointerup',e=>pEnd(e,false));cv.addEventListener('pointercancel',e=>pEnd(e,true));cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))pEnd(e,true)});
  const pReset=()=>{ptrs.clear();gest=null;clearTimeout(lpT)};addEventListener('blur',pReset);document.addEventListener('visibilitychange',pReset);addEventListener('pointerup',e=>{if(e.target!==cv&&ptrs.has(e.pointerId))pEnd(e,true)},true);
- cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const p=lp(e),z0=G.cam.z,z=clamp(z0*Math.exp(-e.deltaY*.0015),zMin(),2.4),w0=s2wF(p.x,p.y);G.cam.z=z;camAnchor(w0.x,w0.y,p.x,p.y);clampCam()},{passive:false});
+ cv.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const p=lp(e),z0=G.cam.z,z=clamp(z0*Math.exp(-e.deltaY*.0015),zMin(),ZMAX),w0=s2wF(p.x,p.y);G.cam.z=z;camAnchor(w0.x,w0.y,p.x,p.y);clampCam()},{passive:false});
  document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
  addEventListener('keydown',e=>{keys[e.key]=true;if(!G||G.over||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
   if(k==='escape'){if(G.aimAbil){G.aimAbil=0;$('place').classList.remove('show')}else if(G.place)endPlace();else if(G.aimNuke){G.aimNuke=null;$('place').classList.remove('show')}else{G.sel=[];G.selB=null;closeCtx();G.amove=false;G.infoDirty=true}}

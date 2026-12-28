@@ -16,7 +16,7 @@ function mkTeam(i,o){return{i,nation:o.nation,col:o.col,grp:o.grp,ai:!!o.ai,huma
 
 function mkUnit(type,team,x,y){const d=UT[type],T=G.teams[team];let hm=1;if(d.cls==='inf')hm*=mod(team,'hp_inf');if(d.tank)hm*=mod(team,'hp_tank');if(d.cls!=='inf'&&T.res.armor)hm*=1.2;
  const u={id:++idc,k:'u',type,d,team,x,y,hp:d.hp*hm,mhp:d.hp*hm,a:-PI/2,ta:-PI/2,path:null,pi:0,order:'idle',tgt:0,dest:null,cds:d.ws.map(()=>R()*.5),scan:R()*.4,repath:0,load:0,hs:'seek',ot:-1,ref:0,wait:0,mt:0,trk:0,moving:false,flash:0,gx:x,gy:y,aggr:false,dead:false,hitT:-9,stk:0,stkN:0,lx:x,ly:y,anim:R()*9,mining:false,xp:0,rank:0,ammo:d.ammo||0,alt:0,landed:false,pad:-1,home:0,det:0,rev:0,sub:d.cls==='sub'};
- if(T.res.training)setRank(u,1);G.units.push(u);ents.set(u.id,u);return u}
+ if(d.cls==='inf')u.sq=T.sqN=(T.sqN||0)+1;if(T.res.training)setRank(u,1);G.units.push(u);ents.set(u.id,u);return u}
 function setRank(u,r){if(r<=u.rank)return;const f=RANK_HP[r]/RANK_HP[u.rank];u.mhp*=f;u.hp=Math.min(u.mhp,u.hp*f+u.mhp*.2);u.rank=r}
 function addXp(u,v){if(!u||u.dead||u.k!=='u')return;u.xp+=v;let r=0;for(let i=3;i>0;i--)if(u.xp>=u.d.cost*RANK_XP[i]){r=i;break}if(r>u.rank){setRank(u,r);notify(u.team,'promo',{cls:'g',args:['@N:'+u.team+':'+u.type,'@rank'+r],voice:'v.promo',cool:8});if(u.team===G.me)AU.play('up')}}
 function mkBld(type,team,tx,ty,instant){const d=BT[type];let hm=d.def?mod(team,'hp_def'):1;
@@ -65,7 +65,7 @@ function moveAlong(u,dt){if(!u.path||u.pi>=u.path.length){u.path=null;u.moving=f
 
 // ===== Befehle =====
 function orderMove(u,x,y,mode){u.order=mode;u.tgt=0;u.dest={x,y};u.gx=x;u.gy=y;if(u.type==='harv'){u.hs='manual';u.mining=false}if(u.d.mv==='A'){u.landed=false;if(u.d.jet&&u.ammo<=0)u.order='rtb'}else pathTo(u,x,y)}
-function formation(list,x,y,mode){const sorted=list.slice().sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y));let i=0;const sp=list.some(u=>u.d.cls!=='inf')?28:15;
+function formation(list,x,y,mode){const sorted=list.slice().sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y));let i=0;const sp=list.some(u=>u.d.cls!=='inf')?30:27;
  for(let r=0;i<sorted.length&&r<14;r++){const n=r===0?1:r*6;for(let k=0;k<n&&i<sorted.length;k++){const a=k/n*PI*2,px=x+Math.cos(a)*r*sp,py=y+Math.sin(a)*r*sp,u=sorted[i++],ok=walkPx(u.d.mv,px,py);orderMove(u,ok?px:x,ok?py:y,mode)}}}
 function attackOrder(list,tg){for(const u of list){if(!u.d.ws.length||!u.d.ws.some(w=>canHit(u.team,w.tg,tg)))continue;u.order='attack';u.tgt=tg.id;u.path=null;u.repath=0;u.landed=false}}
 function stopUnits(list){for(const u of list){u.order='idle';u.path=null;u.tgt=0;u.gx=u.x;u.gy=u.y;u.moving=false;u.dest=null;if(u.type==='harv')u.hs='manual'}}
@@ -78,7 +78,7 @@ function findEnemy(e,rad){let best=null,bs=1e9;const ws=e.d.ws;
  const lr=e.d.lr,score=(v,d)=>{if(lr&&!spotted(e.team,v))return 1e9;let m=0;for(const w of ws)if(canHit(e.team,w.tg,v))m=Math.max(m,WP[w.wp].m[clsOf(v)]||0);return m>0?d/(.35+m):1e9};
  for(const v of G.units){if(v.team===e.team||v.dead)continue;const d=hyp(v.x-e.x,v.y-e.y)-v.d.r;if(d>rad)continue;const s=score(v,d);if(s<bs){bs=s;best=v}}
  const civ=G.civT,mayCiv=e.team===G.rebT;for(const b of G.blds){if(b.team===e.team||b.dead||(b.team===civ&&!mayCiv))continue;const d=distTo(e,b);if(d>rad)continue;const s=score(b,d+TILE*2);if(s<bs){bs=s;best=b}}return best}
-function srcMult(s,w){let m=mod(s.team,'dmg_all');if(G.teams[s.team].res.weapons)m*=1.15;if(s.k==='u'){m*=RANK_DMG[s.rank];if(s.d.mv==='A')m*=mod(s.team,'dmg_air');if(s.d.mv==='S')m*=mod(s.team,'dmg_navy');if(s.type==='arty'||w.wp==='cruise')m*=mod(s.team,'dmg_arty')}else{m*=(1+.25*(s.lvl-1))*mod(s.team,'dmg_def')}return m}
+function srcMult(s,w){let m=mod(s.team,'dmg_all');if(G.teams[s.team].res.weapons)m*=1.15;if(s.k==='u'){m*=RANK_DMG[s.rank];if(s.d.cls==='inf')m*=.4+.12*sqMen(s);if(s.d.mv==='A')m*=mod(s.team,'dmg_air');if(s.d.mv==='S')m*=mod(s.team,'dmg_navy');if(s.type==='arty'||w.wp==='cruise')m*=mod(s.team,'dmg_arty')}else{m*=(1+.25*(s.lvl-1))*mod(s.team,'dmg_def')}return m}
 const tIdx=e=>{const x=Math.floor(e.x/TILE),y=Math.floor(e.y/TILE);return inb(x,y)?y*MW+x:-1};
 function terrF(u){if(u.d.mv!=='L')return 1;const i=tIdx(u);if(i<0)return 1;if(road[i])return u.d.cls==='inf'?1.1:1.25;if(forest[i]&&u.d.cls!=='inf')return .75;return 1}
 function wRng(s,w){let r=w.rng;if(s.k==='b'&&s.lvl>=3)r*=1.15;if(s.k==='u'&&s.d.mv==='L'){const i=tIdx(s);if(i>=0&&terr[i]===T_HIGH)r*=1.15}return r*TILE}

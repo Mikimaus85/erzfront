@@ -17,10 +17,10 @@ function cargoUse(tr){let v=0,i=0;for(const c of tr.cargo||[])UT[c.type].cls==='
 function fits(tr,u){const c=cargoUse(tr),cap=tr.d.cap;return u.d.cls==='inf'?c.i<cap.i:c.v<cap.v}
 function canBoard(u){return u.d.mv==='L'&&u.type!=='harv'&&!u.d.cap}
 function landSpot(x,y){const f=freeTile(Math.floor(x/TILE),Math.floor(y/TILE),'L',false);return{x:(f.x+.5)*TILE,y:(f.y+.5)*TILE}}
-function embark(tr,u){tr.cargo=tr.cargo||[];tr.cargo.push({type:u.type,hp:u.hp,mhp:u.mhp,rank:u.rank,xp:u.xp,kills:u.kills||0,ammo:u.ammo});u.dead=true;u.board=0;ents.delete(u.id);G.dirtyU=true;
+function embark(tr,u){tr.cargo=tr.cargo||[];tr.cargo.push({type:u.type,hp:u.hp,mhp:u.mhp,rank:u.rank,xp:u.xp,kills:u.kills||0,ammo:u.ammo,sq:u.sq});u.dead=true;u.board=0;ents.delete(u.id);G.dirtyU=true;
  if(G.sel.includes(u)){G.sel=G.sel.filter(x=>x!==u);G.infoDirty=true}if(onScreen(tr.x,tr.y,40))AU.play('click',tr.x,tr.y)}
 function dropOne(tr){const e=tr.cargo.shift();if(!e)return;const bp=tr.tland||{x:tr.x,y:tr.y+TILE},f=freeTile(Math.floor(bp.x/TILE),Math.floor(bp.y/TILE),'L',true),u=mkUnit(e.type,tr.team,(f.x+.5)*TILE,(f.y+.5)*TILE);
- u.mhp=e.mhp;u.hp=Math.min(e.hp,e.mhp);u.rank=e.rank;u.xp=e.xp;u.kills=e.kills;if(e.ammo!==undefined)u.ammo=e.ammo;u.a=u.ta=tr.a;u.gx=u.x;u.gy=u.y;
+ if(e.sq)u.sq=e.sq;u.mhp=e.mhp;u.hp=Math.min(e.hp,e.mhp);u.rank=e.rank;u.xp=e.xp;u.kills=e.kills;if(e.ammo!==undefined)u.ammo=e.ammo;u.a=u.ta=tr.a;u.gx=u.x;u.gy=u.y;
  if(!tr.cargo.length)notify(tr.team,'unloaded',{cls:'g',cool:3})}
 function updBoard(u,dt){if(u.order!=='board'){u.board=0;return false}const tr=ents.get(u.board);if(!tr||tr.dead||tr.team!==u.team){u.board=0;u.order='idle';return false}
  if(tr.landed&&(tr.tland?hyp(u.x-tr.tland.x,u.y-tr.tland.y)<TILE*1.6:hyp(u.x-tr.x,u.y-tr.y)<tr.d.r+TILE*1.25)){if(fits(tr,u))embark(tr,u);else{u.board=0;u.order='idle';notify(u.team,'transFull',{cls:'w',cool:4})}return true}

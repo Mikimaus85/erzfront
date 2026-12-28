@@ -1,16 +1,6 @@
-# Erzfront – Kampf um Seltene Erden (v3.0)
+# Erzfront 6.2.0
 
-Alle Dateien liegen in EINEM Ordner, damit sie sich vom iPhone in einem Schritt auf GitHub hochladen lassen.
-
-## Hochladen / Aktualisieren vom iPhone
-1. ZIP in der Dateien-App antippen (wird entpackt).
-2. github.com/mikimaus85/erzfront → Add file → Upload files.
-3. choose your files → Ordner „erzfront“ öffnen → Auswählen → Alle auswählen → Öffnen.
-4. Unten „Commit changes“. Gleichnamige Dateien werden überschrieben.
-5. Settings → Pages → Branch „main“, Ordner „/ (root)“ → Save (nur beim ersten Mal).
-6. Spiel: https://mikimaus85.github.io/erzfront/
-
-## Mehrspieler
-Host: Mehrspieler → Spiel hosten → 4-stelligen Spielcode ansagen.
-Mitspieler: Mehrspieler → Beitreten → Code eintippen → BEITRETEN.
-Beide brauchen Internet. Bluetooth oder AirPlay sind nicht nötig.
+Alle Dateien liegen flach in einem Ordner. In GitHub: Repository öffnen → Add file → Upload files → alle Dateien auswählen → Commit changes.
+Gleiche Namen werden überschrieben. Neu in 6.0 und 6.1: trupp.js, taktik.js, kampagne.js, texte6.js, front.js.
+Danach das Spiel einmal ganz schließen und neu öffnen. Im Hauptmenü muss v6.2.0 stehen.
+Im Mehrspieler brauchen alle Geräte dieselbe Version.
