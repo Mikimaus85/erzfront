@@ -159,3 +159,14 @@ function vsSet(O,h,N){if(!N)return;if(O.mode==='front'){const duel=h>N;O.frV=due
 function setOpp(O,n){while(O.opp.length<n)O.opp.push({n:NAT_IDS[(R()*NAT_IDS.length)|0]});O.opp.length=Math.max(0,n)}
 function vsCur(O,h){const n=O.opp.length,tot=h+n+(O.mode==='front'?(h>1&&O.frV==='duel'?0:+O.frA||0):0);for(const N of[1,2,3]){if(tot!==2*N||h>2*N)continue;if(O.mode==='front'){if(h>N?O.frV==='duel':n===N&&(h===1||O.frV!=='duel'||N===1))return N}else if(N===1||O.teams===(h<N?'side':h===N?'coop':'team'))return N}return 0}
 function vsRow(O,h){return`<div class="opt"><label>${esc(t('vs.L'))}</label>${seg('vsp',[1,2,3].filter(N=>h<=2*N).map(N=>[N,t('vs.n',N)]),vsCur(O,h))}<div class="note">${esc(t('vs.d'))}</div></div>`}
+
+// ---------- Einheitenfenster auf dem Handy: schmale Leiste, aufklappbar ----------
+var infoOpen=false;
+function infoSmall(){return matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<560}
+function infoUI(){const el=$('info'),m=infoSmall()&&!infoOpen;el.classList.toggle('mini',m);const b=el.querySelector('.ibar');if(b)b.setAttribute('aria-expanded',String(!m))}
+function infoFold(){if(infoOpen){infoOpen=false;infoUI()}}
+{const _ri=refreshInfo;refreshInfo=function(){_ri();const el=$('info');if(!G||!G.sel.length||!infoSmall()){el.classList.remove('mini','bar');return}
+ const one=G.sel.length===1?G.sel[0]:null,c={};for(const u of G.sel)c[u.type]=(c[u.type]||0)+1;
+ const nm=one?(one.d.cls==='inf'?sqName(one):uName(G.me,one.type)):G.sel.length+' '+t('units'),sub=one?t('rank'+one.rank):Object.keys(c).map(k=>c[k]+'× '+uName(G.me,k)).join(', ');
+ el.classList.add('bar');el.insertAdjacentHTML('afterbegin',`<button class="ibar"><b>${esc(nm)}</b><span>${esc(sub)}</span><em>${esc(t('info.cmd'))}</em><i></i></button>`);infoUI()}}
+$('info').addEventListener('click',e=>{if(!e.target.closest('.ibar')||!G)return;infoOpen=!infoOpen;infoUI();AU.play('click')});

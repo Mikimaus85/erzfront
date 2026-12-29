@@ -58,7 +58,7 @@ function resize(){view=$('view');const r=view.getBoundingClientRect();vRect=r;vw
 // ----- Hauptschleife -----
 let lastT=0,acc=0,hudT=0,mmT=0,autoT=180;
 function gSpd(){return G&&!G.net?(G.spd||1):1}
-function frame(ts){requestAnimationFrame(frame);if(S.fps30&&ts-lastT<30)return;const dt=Math.min(.1,(ts-lastT)/1000||0);lastT=ts;if(!G)return;G.frameDt=G.paused?0:dt;camFlyTick(dt);fcFollow(dt);agTick(dt);
+function frame(ts){requestAnimationFrame(frame);if(S.fps30&&ts-lastT<30)return;const dt=Math.min(.1,(ts-lastT)/1000||0);lastT=ts;if(!G)return;G.frameDt=G.paused?0:dt;camFlyTick(dt);fcFollow(dt);boxTick(dt);agTick(dt);
  if(!G.paused){acc+=dt*gSpd();let n=0;const nM=gSpd()>1?12:6;while(acc>=STEP&&n<nM){update(STEP);acc-=STEP;n++}if(n>=nM)acc=0;const ps=520*dt/G.cam.z;if(keys.ArrowLeft)G.cam.x-=ps;if(keys.ArrowRight)G.cam.x+=ps;if(keys.ArrowUp)G.cam.y-=ps;if(keys.ArrowDown)G.cam.y+=ps;if(keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown)clampCam();
   if(!G.over&&(!G.net||G.net.host)){autoT-=dt;if(autoT<=0){autoT=180;saveGame(t('autosave'),true)}}}else acc=0;
  render();hudT-=dt;if(hudT<=0){hudT=.12;updHUD()}mmT-=dt;if(mmT<=0){mmT=.25;drawMM()}}

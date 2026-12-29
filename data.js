@@ -1,6 +1,6 @@
 'use strict';
 // ===== Erzfront – Spieldaten =====
-const TILE=32,STEP=1/60,ZMAX=7,VERSION='6.2.0';
+const TILE=32,STEP=1/60,ZMAX=7,VERSION='6.3.0';
 const TEAMCOL=[{m:'#3d9bff',d:'#1a4b80',l:'#a6d4ff'},{m:'#ff4f3f',d:'#86231a',l:'#ffb3a8'},{m:'#3fd46a',d:'#16692f',l:'#b2f5c4'},{m:'#ffc33a',d:'#8a6110',l:'#ffe6a6'},{m:'#ff6fcf',d:'#8a2668',l:'#ffc6ec'},{m:'#22d3cf',d:'#0d6664',l:'#b4f7f5'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'},{m:'#b56cff',d:'#4f2688',l:'#e2c6ff'}];const TEAMCOL0=TEAMCOL.slice(),MAXTM=6;function resetTC(){for(let i=0;i<8;i++)TEAMCOL[i]=TEAMCOL0[i]}
 const CIVCOL={m:'#d9d1bf',d:'#7e7564',l:'#f6f1e4'},REBCOL={m:'#6b5e4c',d:'#2a241c',l:'#b9a98d'};
 

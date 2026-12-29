@@ -48,7 +48,7 @@ function render(){const c=ctx,z=G.cam.z,k=DPR*z;R3D=r3On();c.setTransform(1,0,0,
  if(G.aimAbil&&G.aimPt){const p=G.aimPt,r=(abilOf(G.me)==='barrage'?2:abilOf(G.me)==='air'?4:1.2)*TILE;c.strokeStyle='#ffc84a';c.lineWidth=2.5/z;c.setLineDash([8,6]);c.beginPath();c.arc(p.x,p.y,r,0,7);c.stroke();c.setLineDash([])}
  if(G.aimNuke&&G.aimPt){const p=G.aimPt,sb=ents.get(G.aimNuke),rr=sb?whOf(sb).r:NUKE_R;c.strokeStyle='#ff4030';c.lineWidth=2.5/z;c.setLineDash([10,6]);c.beginPath();c.arc(p.x,p.y,rr*TILE,0,7);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(p.x-20,p.y);c.lineTo(p.x+20,p.y);c.moveTo(p.x,p.y-20);c.lineTo(p.x,p.y+20);c.stroke()}
  c.setTransform(DPR,0,0,DPR,0,0);
- if(gest&&gest.type==='box'){const bx=Math.min(gest.sx,gest.lx),by=Math.min(gest.sy,gest.ly),bw=Math.abs(gest.lx-gest.sx),bh=Math.abs(gest.ly-gest.sy);c.fillStyle='rgba(109,255,160,.1)';c.fillRect(bx,by,bw,bh);c.strokeStyle='#6dffa0';c.lineWidth=1.5;c.strokeRect(bx,by,bw,bh)}
+ const bk=gest&&(gest.type==='box'?gest:gest.type==='boxhold'?gest:gest.keep);if(bk){let p0,p1;if(bk.b){p0=w2s(bk.a.x,bk.a.y,0);p1=w2s(bk.b.x,bk.b.y,0)}else{p0={x:gest.sx,y:gest.sy};p1={x:gest.lx,y:gest.ly}}const bx=Math.min(p0.x,p1.x),by=Math.min(p0.y,p1.y),bw=Math.abs(p1.x-p0.x),bh=Math.abs(p1.y-p0.y);c.fillStyle='rgba(109,255,160,.1)';c.fillRect(bx,by,bw,bh);c.strokeStyle='#6dffa0';c.lineWidth=1.5;c.strokeRect(bx,by,bw,bh)}
  drawWeather(c,G.frameDt||.016);if(vig)c.drawImage(vig,0,0,vw,vh);if(G.flash>0){c.fillStyle=`rgba(255,250,235,${Math.min(1,G.flash*1.2)})`;c.fillRect(0,0,vw,vh)}
  if(G.amove||G.aimNuke){c.strokeStyle=G.aimNuke?'rgba(255,60,40,.8)':'rgba(255,90,76,.6)';c.lineWidth=4;c.strokeRect(2,2,vw-4,vh-4)}}
 function drawParts(c,top){
